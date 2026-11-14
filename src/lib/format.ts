@@ -1,0 +1,24 @@
+export function formatDuration(seconds: number): string {
+  if (seconds < 3600) {
+    return `${Math.max(0, Math.round(seconds / 60))} мин`;
+  }
+  const hours = seconds / 3600;
+  return `${new Intl.NumberFormat("ru-RU", {
+    maximumFractionDigits: 1,
+  }).format(hours)} ч`;
+}
+
+export function formatShortDate(iso: string | null): string {
+  if (!iso) return "не запускалась";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "не запускалась";
+  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return "сегодня";
+  if (days === 1) return "вчера";
+  if (days < 7) return `${days} дн. назад`;
+  if (days < 30) return `${Math.floor(days / 7)} нед. назад`;
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
