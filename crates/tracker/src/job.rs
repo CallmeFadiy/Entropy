@@ -1,0 +1,220 @@
+use std::ffi::OsStr;
+use std::mem::size_of;
+use std::os::windows::ffi::OsStrExt;
+use std::path::Path;
+use std::ptr::{null, null_mut};
+
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_ELEVATION_REQUIRED, HANDLE, INVALID_HANDLE_VALUE,
+};
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectAssociateCompletionPortInformation,
+    SetInformationJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
+};
+use windows_sys::Win32::System::SystemServices::{
+    JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS, JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO,
+};
+use windows_sys::Win32::System::Threading::{
+    CreateProcessW, GetExitCodeProcess, ResumeThread, TerminateProcess, WaitForSingleObject,
+    CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, INFINITE, PROCESS_INFORMATION,
+    STARTUPINFOW,
+};
+use windows_sys::Win32::System::IO::{
+    CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED,
+};
+
+use crate::TrackerError;
+
+pub struct WaitOutcome {
+    pub crashed: bool,
+    pub exit_code: Option<i32>,
+}
+
+pub struct Spawned {
+    process: HANDLE,
+    thread: HANDLE,
+    job: Option<Job>,
+    pub pid: u32,
+}
+
+struct Job {
+    handle: HANDLE,
+    port: HANDLE,
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.port);
+            CloseHandle(self.handle);
+        }
+    }
+}
+
+impl Job {
+    fn create() -> Result<Self, TrackerError> {
+        let handle = unsafe { CreateJobObjectW(null(), null()) };
+        if handle.is_null() {
+            return Err(windows_error("CreateJobObjectW"));
+        }
+
+        let port = unsafe { CreateIoCompletionPort(INVALID_HANDLE_VALUE, null_mut(), 0, 1) };
+        if port.is_null() {
+            unsafe {
+                CloseHandle(handle);
+            }
+            return Err(windows_error("CreateIoCompletionPort"));
+        }
+
+        let association = JOBOBJECT_ASSOCIATE_COMPLETION_PORT {
+            CompletionKey: null_mut(),
+            CompletionPort: port,
+        };
+        let ok = unsafe {
+            SetInformationJobObject(
+                handle,
+                JobObjectAssociateCompletionPortInformation,
+                &association as *const _ as *const _,
+                size_of::<JOBOBJECT_ASSOCIATE_COMPLETION_PORT>() as u32,
+            )
+        };
+        if ok == 0 {
+            unsafe {
+                CloseHandle(port);
+                CloseHandle(handle);
+            }
+            return Err(windows_error("SetInformationJobObject"));
+        }
+
+        Ok(Self { handle, port })
+    }
+}
+
+impl Drop for Spawned {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.thread);
+            CloseHandle(self.process);
+        }
+    }
+}
+
+pub fn spawn(exe: &Path, cwd: &Path, args: &str) -> Result<Spawned, TrackerError> {
+    let job = Job::create()?;
+
+    let application = wide(exe.as_os_str());
+    let command_line = format!("\"{}\" {}", exe.display(), args);
+    let mut command_line: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
+    let current_dir = wide(cwd.as_os_str());
+
+    let startup = STARTUPINFOW {
+        cb: size_of::<STARTUPINFOW>() as u32,
+        ..Default::default()
+    };
+    let mut process = PROCESS_INFORMATION::default();
+
+    let created = unsafe {
+        CreateProcessW(
+            application.as_ptr(),
+            command_line.as_mut_ptr(),
+            null(),
+            null(),
+            0,
+            CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW,
+            null(),
+            current_dir.as_ptr(),
+            &startup,
+            &mut process,
+        )
+    };
+
+    if created == 0 {
+        let code = unsafe { GetLastError() };
+        return if code == ERROR_ELEVATION_REQUIRED {
+            Err(TrackerError::ElevationRequired)
+        } else {
+            Err(TrackerError::Windows(format!(
+                "CreateProcessW failed with error {code}"
+            )))
+        };
+    }
+
+    let mut job = Some(job);
+    let assigned = unsafe {
+        AssignProcessToJobObject(job.as_ref().expect("job exists").handle, process.hProcess)
+    };
+    if assigned == 0 {
+        tracing::warn!(
+            error = unsafe { GetLastError() },
+            "AssignProcessToJobObject failed; falling back to process wait"
+        );
+        job = None;
+    }
+
+    if unsafe { ResumeThread(process.hThread) } == u32::MAX {
+        unsafe {
+            TerminateProcess(process.hProcess, 1);
+            CloseHandle(process.hThread);
+            CloseHandle(process.hProcess);
+        }
+        return Err(windows_error("ResumeThread"));
+    }
+
+    Ok(Spawned {
+        process: process.hProcess,
+        thread: process.hThread,
+        job,
+        pid: process.dwProcessId,
+    })
+}
+
+impl Spawned {
+    pub fn wait(&self) -> Result<WaitOutcome, TrackerError> {
+        let mut crashed = false;
+
+        if let Some(job) = &self.job {
+            loop {
+                let mut message = 0_u32;
+                let mut key = 0_usize;
+                let mut overlapped: *mut OVERLAPPED = null_mut();
+                let ok = unsafe {
+                    GetQueuedCompletionStatus(
+                        job.port,
+                        &mut message,
+                        &mut key,
+                        &mut overlapped,
+                        INFINITE,
+                    )
+                };
+                if ok == 0 && overlapped.is_null() {
+                    return Err(windows_error("GetQueuedCompletionStatus"));
+                }
+                match message {
+                    JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO => break,
+                    JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS => crashed = true,
+                    _ => {}
+                }
+            }
+        } else {
+            unsafe {
+                WaitForSingleObject(self.process, INFINITE);
+            }
+        }
+
+        let mut code = 0_u32;
+        let ok = unsafe { GetExitCodeProcess(self.process, &mut code) };
+        Ok(WaitOutcome {
+            crashed,
+            exit_code: if ok == 0 { None } else { Some(code as i32) },
+        })
+    }
+}
+
+fn wide(value: &OsStr) -> Vec<u16> {
+    value.encode_wide().chain(Some(0)).collect()
+}
+
+fn windows_error(operation: &str) -> TrackerError {
+    let code = unsafe { GetLastError() };
+    TrackerError::Windows(format!("{operation} failed with error {code}"))
+}

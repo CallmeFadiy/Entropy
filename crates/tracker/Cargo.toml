@@ -1,0 +1,36 @@
+[package]
+name = "antropic-tracker"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+test-fixtures = []
+
+[[bin]]
+name = "antropic-tracker"
+path = "src/main.rs"
+
+[[bin]]
+name = "test-game"
+path = "src/bin/test-game.rs"
+required-features = ["test-fixtures"]
+
+[[bin]]
+name = "test-ui"
+path = "src/bin/test-ui.rs"
+required-features = ["test-fixtures"]
+
+[dependencies]
+antropic-core = { path = "../core" }
+chrono = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_Security"] }
+
+[dev-dependencies]
+tempfile = "3"

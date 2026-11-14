@@ -2,6 +2,8 @@ use crate::models::*;
 use crate::time::{from_db, to_db};
 use chrono::{DateTime, Duration, Utc};
 use rusqlite::{params, Connection, Row};
+use serde::{Deserialize, Serialize};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 const GAME_COLUMNS: &str = "id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, manual_fields, created_at, updated_at";
@@ -489,4 +491,43 @@ fn row_to_session(row: &Row<'_>) -> Result<Session, DbError> {
         tracker_pid: row.get(10)?,
         created_at: from_db(&row.get::<_, String>(11)?)?,
     })
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SessionJournal {
+    pub session_id: String,
+    pub game_id: String,
+    pub ended_at: DateTime<Utc>,
+    pub duration_sec: i64,
+    pub exit_code: Option<i32>,
+    pub status: SessionStatus,
+    pub error: Option<String>,
+    pub tracker_pid: Option<u32>,
+}
+
+pub fn import_pending(conn: &Connection, dir: &Path) -> Result<u32, DbError> {
+    if !dir.exists() {
+        return Ok(0);
+    }
+    let mut imported = 0;
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+            continue;
+        }
+        let bytes = fs::read(&path)?;
+        let journal: SessionJournal = serde_json::from_slice(&bytes)?;
+        finish_session(
+            conn,
+            &journal.session_id,
+            journal.ended_at,
+            journal.duration_sec,
+            journal.exit_code,
+            journal.status,
+            journal.error.as_deref(),
+        )?;
+        fs::remove_file(&path)?;
+        imported += 1;
+    }
+    Ok(imported)
 }
