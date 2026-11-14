@@ -1,0 +1,73 @@
+pub mod commands;
+pub mod error;
+pub mod launch;
+pub mod paths;
+pub mod state;
+
+use std::sync::Mutex;
+use std::time::Instant;
+
+use antropic_core::{db, instance::create_ui_mutex};
+use chrono::Utc;
+use state::AppState;
+use tauri::Manager;
+
+pub fn run() {
+    if let Err(err) = run_inner() {
+        eprintln!("launcher: {err}");
+        std::process::exit(1);
+    }
+}
+
+fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
+    let data_dir = paths::ensure_data_dir()?;
+    init_logging(&data_dir);
+
+    let db_path = data_dir.join("library.db");
+    let mut conn = db::open(&db_path)?;
+    db::migrate(&mut conn)?;
+    if let Err(err) = db::reconcile_sessions(&conn, Utc::now()) {
+        tracing::warn!(error = %err, "session reconciliation failed");
+    }
+    if let Err(err) = db::import_pending(&conn, &data_dir.join("pending")) {
+        tracing::warn!(error = %err, "pending session import failed");
+    }
+
+    let started_at = Instant::now();
+    let initial_route = launch::parse_initial_route(&std::env::args().collect::<Vec<_>>());
+    let ui_mutex = create_ui_mutex()?;
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .setup(move |app| {
+            app.manage(AppState {
+                db: Mutex::new(conn),
+                db_path: db_path.clone(),
+                data_dir: data_dir.clone(),
+                started_at,
+                initial_route: initial_route.clone(),
+                _ui_mutex: ui_mutex,
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::launch_game,
+            commands::ui_ready,
+            commands::initial_route
+        ])
+        .run(tauri::generate_context!())?;
+
+    Ok(())
+}
+
+fn init_logging(data_dir: &std::path::Path) {
+    let logs = data_dir.join("logs");
+    let _ = std::fs::create_dir_all(&logs);
+    let appender = tracing_appender::rolling::daily(logs, "launcher.log");
+    let _ = tracing_subscriber::fmt()
+        .with_writer(appender)
+        .with_ansi(false)
+        .try_init();
+}
