@@ -61,9 +61,9 @@ pub fn rank(folder_name: &str, exes: &[DiscoveredExe]) -> Ranked {
 
     let chosen = match scored.as_slice() {
         [] => None,
-        [only] => Some((*only).1.clone()),
+        [only] => Some(only.1.clone()),
         [first, second, ..] if first.0 - second.0 < 20 => None,
-        [first, ..] => Some((*first).1.clone()),
+        [first, ..] => Some(first.1.clone()),
     };
 
     Ranked { chosen, candidates }

@@ -65,7 +65,9 @@ pub fn read_pe(path: &Path) -> Option<PeInfo> {
     Some(info)
 }
 
-fn read_fixed(buffer: &[u8]) -> Option<(Option<String>, Option<(u16, u16)>)> {
+type FixedInfo = Option<(Option<String>, Option<(u16, u16)>)>;
+
+fn read_fixed(buffer: &[u8]) -> FixedInfo {
     let mut pointer = std::ptr::null_mut();
     let mut length = 0_u32;
     let subblock = wide_str("\\");
