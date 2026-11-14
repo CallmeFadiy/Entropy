@@ -1,7 +1,9 @@
+pub mod apply;
 pub mod discover;
 pub mod metadata;
 pub mod rank;
 
+pub use apply::{apply_exe_choice, apply_scan, path_key, ScanSummary, ScannedGame};
 pub use discover::{discover, DiscoveredExe, FolderCandidate};
 pub use metadata::{clean_title, default_working_dir, is_pe_file, read_pe, PeInfo};
 pub use rank::{rank, Ranked};
@@ -14,4 +16,10 @@ pub enum ScanError {
     Io(#[from] std::io::Error),
     #[error("parse: {0}")]
     Parse(String),
+    #[error("db: {0}")]
+    Db(#[from] antropic_core::db::DbError),
+    #[error("sqlite: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("json: {0}")]
+    Json(#[from] serde_json::Error),
 }
