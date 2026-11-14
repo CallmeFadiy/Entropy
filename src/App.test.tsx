@@ -1,0 +1,69 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import App from "./App";
+import { ToastProvider } from "./hooks/useToasts";
+import type { Settings } from "./api/types";
+
+const mocks = vi.hoisted(() => ({
+  getSettings: vi.fn(),
+  initialRoute: vi.fn(),
+  uiReady: vi.fn(),
+  pickRootFolder: vi.fn(),
+  setSettings: vi.fn(),
+  scanLibrary: vi.fn(),
+}));
+
+vi.mock("./api/client", () => ({
+  api: mocks,
+  toAssetUrl: (path: string | null) => path,
+}));
+
+function settings(rootPath: string | null): Settings {
+  return {
+    rootPath,
+    afterLaunch: "close",
+    returnAfterGame: true,
+    dataDir: "C:\\data",
+    dbPath: "C:\\data\\library.db",
+    appVersion: "0.1.0",
+  };
+}
+
+function renderApp() {
+  return render(
+    <ToastProvider>
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    </ToastProvider>,
+  );
+}
+
+describe("App", () => {
+  beforeEach(() => {
+    mocks.getSettings.mockReset();
+    mocks.initialRoute.mockReset();
+    mocks.uiReady.mockReset();
+    mocks.uiReady.mockResolvedValue(undefined);
+    mocks.initialRoute.mockResolvedValue({ gameId: null, error: null });
+  });
+
+  it("shows onboarding when no root folder is configured", async () => {
+    mocks.getSettings.mockResolvedValue(settings(null));
+    renderApp();
+    expect(
+      await screen.findByText("Выберите папку с играми"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the library shell when a root folder exists", async () => {
+    mocks.getSettings.mockResolvedValue(settings("D:\\Games"));
+    renderApp();
+    expect(
+      await screen.findByRole("heading", { name: "Библиотека" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("app")).toBeInTheDocument();
+  });
+});
