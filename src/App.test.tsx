@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
   toggleFavorite: vi.fn(),
   onScanDone: vi.fn(),
+  onOpenGame: vi.fn(),
 }));
 
 vi.mock("./api/client", () => ({
@@ -54,6 +55,7 @@ describe("App", () => {
     mocks.listGames.mockResolvedValue([]);
     mocks.toggleFavorite.mockResolvedValue(true);
     mocks.onScanDone.mockResolvedValue(() => undefined);
+    mocks.onOpenGame.mockResolvedValue(() => undefined);
   });
 
   it("shows onboarding when no root folder is configured", async () => {

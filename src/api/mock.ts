@@ -444,4 +444,7 @@ export const mockApi = {
       listeners.size = listeners.size.filter((item) => item !== listener);
     };
   },
+  async onOpenGame(_listener: (gameId: string) => void): Promise<() => void> {
+    return () => undefined;
+  },
 };

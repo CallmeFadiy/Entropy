@@ -58,6 +58,8 @@ const realApi = {
     listen<string>("scan:error", (event) => listener(event.payload)),
   onGameSize: (listener: (event: GameSizeEvent) => void) =>
     listen<GameSizeEvent>("game:size", (event) => listener(event.payload)),
+  onOpenGame: (listener: (gameId: string) => void) =>
+    listen<string>("open-game", (event) => listener(event.payload)),
   pickRootFolder: async (): Promise<string | null> => {
     const result = await open({ directory: true, multiple: false });
     return typeof result === "string" ? result : null;

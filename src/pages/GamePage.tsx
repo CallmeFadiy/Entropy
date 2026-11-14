@@ -16,6 +16,7 @@ import { Dialog } from "../components/Dialog";
 import { EmptyState } from "../components/EmptyState";
 import { SessionsTable } from "../components/SessionsTable";
 import { useGame } from "../hooks/useGame";
+import { useLaunch } from "../hooks/useLaunch";
 import { useToasts } from "../hooks/useToasts";
 import { errorMessage } from "../lib/errors";
 import {
@@ -30,10 +31,16 @@ export function GamePage() {
   const navigate = useNavigate();
   const { push } = useToasts();
   const { page, loading, error, reload } = useGame(id ?? "");
+  const {
+    state: launchState,
+    launch,
+    launchUntracked,
+    elevationRequired,
+    dismissElevation,
+  } = useLaunch(id ?? "", reload);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [launching, setLaunching] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
@@ -87,22 +94,6 @@ export function GamePage() {
     setNotes(game.notes);
     setTags(game.tags.join(", "));
     setEditOpen(true);
-  }
-
-  async function play() {
-    setLaunching(true);
-    try {
-      const result = await api.launchGame(game.id);
-      if (result.status === "running") {
-        push("success", "Игра запущена");
-      } else {
-        push("error", result.error ?? "Не удалось запустить игру");
-      }
-    } catch (err) {
-      push("error", errorMessage(err));
-    } finally {
-      setLaunching(false);
-    }
   }
 
   async function toggleFavorite() {
@@ -234,17 +225,19 @@ export function GamePage() {
             <div className="hero__actions">
               <Button
                 variant="primary"
-                onClick={() => void play()}
-                disabled={missing || needsChoice || launching}
+                onClick={() => void launch()}
+                disabled={missing || needsChoice || launchState !== "idle"}
               >
                 <Play size={15} fill="currentColor" />
                 {missing
                   ? "Не найдена"
                   : needsChoice
                     ? "Выбрать exe"
-                    : launching
-                      ? "Запускаю…"
-                      : "Играть"}
+                    : launchState === "running"
+                      ? "В игре"
+                      : launchState === "launching"
+                        ? "Запускаю…"
+                        : "Играть"}
               </Button>
               <Button variant="ghost" onClick={openFolder} disabled={!installation}>
                 <FolderOpen size={15} />
@@ -444,6 +437,27 @@ export function GamePage() {
           <span>Теги через запятую</span>
           <input value={tags} onChange={(event) => setTags(event.target.value)} />
         </label>
+      </Dialog>
+
+      <Dialog
+        open={elevationRequired}
+        title="Игра требует прав администратора"
+        onClose={dismissElevation}
+        footer={
+          <>
+            <Button variant="ghost" onClick={dismissElevation}>
+              Отмена
+            </Button>
+            <Button variant="primary" onClick={() => void launchUntracked()}>
+              Запустить без учёта времени
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Windows покажет запрос UAC. Лаунчер не сможет записать время этой
+          сессии, но игра запустится.
+        </p>
       </Dialog>
 
       <Dialog

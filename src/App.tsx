@@ -48,6 +48,14 @@ export default function App() {
     };
   }, [navigate, push]);
 
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    void api.onOpenGame((gameId) => navigate(`/game/${gameId}`)).then((unlisten) => {
+      stop = unlisten;
+    });
+    return () => stop?.();
+  }, [navigate]);
+
   if (loading) {
     return (
       <main className="splash">

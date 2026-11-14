@@ -17,7 +17,7 @@ use std::time::Instant;
 use antropic_core::{db, instance::create_ui_mutex};
 use chrono::Utc;
 use state::AppState;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn run() {
     if let Err(err) = run_inner() {
@@ -50,6 +50,12 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            let route = launch::parse_initial_route(&args);
+            if let Some(game_id) = route.game_id {
+                let _ = app.emit("open-game", game_id);
+            }
+        }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(move |app| {
             app.manage(AppState {
