@@ -1,3 +1,32 @@
+.root-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 22px 0;
+  padding: 11px 14px;
+  border: 1px solid rgba(224, 164, 88, 0.28);
+  border-radius: 10px;
+  background: rgba(224, 164, 88, 0.08);
+  color: #e7c288;
+  font-size: 12px;
+}
+
+.root-banner b {
+  color: #f2d6ab;
+  font-weight: 600;
+}
+
+.root-banner > div {
+  flex: 1;
+}
+
+.root-banner__detail {
+  display: block;
+  margin-top: 2px;
+  color: rgba(231, 194, 136, 0.55);
+  font-size: 10.5px;
+}
+
 .app {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);

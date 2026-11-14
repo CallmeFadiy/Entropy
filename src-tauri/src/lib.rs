@@ -22,8 +22,36 @@ use tauri::{Emitter, Manager};
 pub fn run() {
     if let Err(err) = run_inner() {
         eprintln!("launcher: {err}");
+        show_fatal(&err.to_string());
         std::process::exit(1);
     }
+}
+
+#[cfg(windows)]
+fn show_fatal(message: &str) {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+
+    fn wide(value: &str) -> Vec<u16> {
+        OsStr::new(value).encode_wide().chain(Some(0)).collect()
+    }
+
+    let text = wide(message);
+    let title = wide("Antropic Launcher");
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn show_fatal(message: &str) {
+    eprintln!("{message}");
 }
 
 fn run_inner() -> Result<(), Box<dyn std::error::Error>> {

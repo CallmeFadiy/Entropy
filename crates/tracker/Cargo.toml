@@ -20,6 +20,16 @@ name = "test-ui"
 path = "src/bin/test-ui.rs"
 required-features = ["test-fixtures"]
 
+[[test]]
+name = "tracker"
+path = "tests/tracker.rs"
+required-features = ["test-fixtures"]
+
+[[test]]
+name = "recovery"
+path = "tests/recovery.rs"
+required-features = ["test-fixtures"]
+
 [dependencies]
 antropic-core = { path = "../core" }
 chrono = "0.4"

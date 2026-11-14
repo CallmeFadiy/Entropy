@@ -1,6 +1,6 @@
 use antropic_core::db;
 use antropic_core::models::{Game, Installation, InstallationStatus, Session, SessionStatus};
-use antropic_launcher_lib::backup::prune_backups;
+use antropic_launcher_lib::backup::{ensure_daily_backup, prune_backups};
 use antropic_launcher_lib::settings::{
     get_settings, set_settings, validate_root, SettingsPatchDto,
 };
@@ -180,6 +180,23 @@ fn prunes_backups_to_five_newest() {
         "library-20260100-000000.db"
     );
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 5);
+}
+
+#[test]
+fn creates_a_daily_backup() {
+    let dir = tempdir().unwrap();
+    let db_path = dir.path().join("library.db");
+    let mut conn = db::open(&db_path).unwrap();
+    db::migrate(&mut conn).unwrap();
+    let path = ensure_daily_backup(&conn, dir.path(), Utc::now(), true)
+        .unwrap()
+        .expect("backup path");
+    assert!(path.exists());
+    let backup = db::open(&path).unwrap();
+    let version: i64 = backup
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, 1);
 }
 
 #[test]
