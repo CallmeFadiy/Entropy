@@ -84,6 +84,7 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::launch_untracked,
             commands::make_backup,
             commands::open_data_folder,
+            commands::open_game_folder,
             commands::open_logs
         ])
         .run(tauri::generate_context!())?;

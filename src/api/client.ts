@@ -47,6 +47,7 @@ const realApi = {
   refreshInstallSize: (id: string) =>
     invoke<number | null>("refresh_install_size", { gameId: id }),
   openDataFolder: () => invoke<void>("open_data_folder"),
+  openGameFolder: (id: string) => invoke<void>("open_game_folder", { id }),
   openLogs: () => invoke<void>("open_logs"),
   uiReady: () => invoke<void>("ui_ready"),
   onScanProgress: (listener: (event: ScanProgress) => void) =>
@@ -65,6 +66,13 @@ const realApi = {
     const result = await open({
       multiple: false,
       filters: [{ name: "Изображения", extensions: ["png", "jpg", "jpeg", "webp"] }],
+    });
+    return typeof result === "string" ? result : null;
+  },
+  pickExe: async (): Promise<string | null> => {
+    const result = await open({
+      multiple: false,
+      filters: [{ name: "Исполняемые файлы", extensions: ["exe"] }],
     });
     return typeof result === "string" ? result : null;
   },

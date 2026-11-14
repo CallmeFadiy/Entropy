@@ -408,7 +408,17 @@ export const mockApi = {
     return bytes;
   },
   async openDataFolder(): Promise<void> {},
+  async openGameFolder(_id: string): Promise<void> {},
   async openLogs(): Promise<void> {},
+  async pickRootFolder(): Promise<string | null> {
+    return "D:\\Games";
+  },
+  async pickImage(): Promise<string | null> {
+    return null;
+  },
+  async pickExe(): Promise<string | null> {
+    return "D:\\Games\\Ashen Vale\\AshenVale.exe";
+  },
   async uiReady(): Promise<void> {},
   async onScanProgress(listener: (event: ScanProgress) => void): Promise<() => void> {
     listeners.scan.push(listener);

@@ -373,6 +373,15 @@ pub fn open_data_folder(state: State<'_, AppState>) -> Result<(), AppError> {
 }
 
 #[tauri::command]
+pub fn open_game_folder(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
+    let conn = lock_db(&state)?;
+    let installation = db::installation_for_game(&conn, &id)?
+        .ok_or_else(|| AppError::new("not_found", "installation does not exist"))?;
+    drop(conn);
+    open_path(&installation.root_path)
+}
+
+#[tauri::command]
 pub fn open_logs(state: State<'_, AppState>) -> Result<(), AppError> {
     let logs = state.data_dir.join("logs");
     std::fs::create_dir_all(&logs)?;

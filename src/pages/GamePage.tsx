@@ -1,9 +1,471 @@
+import {
+  ArrowLeft,
+  FolderOpen,
+  ImagePlus,
+  Pencil,
+  Play,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+
+import { api, toAssetUrl } from "../api/client";
+import { Button } from "../components/Button";
+import { Dialog } from "../components/Dialog";
+import { EmptyState } from "../components/EmptyState";
+import { SessionsTable } from "../components/SessionsTable";
+import { useGame } from "../hooks/useGame";
+import { useToasts } from "../hooks/useToasts";
+import { errorMessage } from "../lib/errors";
+import {
+  formatBytes,
+  formatDuration,
+  formatShortDate,
+} from "../lib/format";
+import { initials } from "../lib/initials";
+
 export function GamePage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { push } = useToasts();
+  const { page, loading, error, reload } = useGame(id ?? "");
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [launching, setLaunching] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState("");
+  const sizeRequested = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!page?.installation || page.installation.installSizeBytes !== null) return;
+    if (sizeRequested.current === page.game.id) return;
+    sizeRequested.current = page.game.id;
+    void api.refreshInstallSize(page.game.id);
+  }, [page]);
+
+  if (loading) {
+    return <div className="game-loading">Загружаю страницу…</div>;
+  }
+
+  if (error || !page) {
+    return (
+      <EmptyState
+        title="Игра не найдена"
+        description={error ?? "Запись отсутствует в библиотеке."}
+        action={
+          <Button variant="ghost" onClick={() => navigate("/")}>
+            Вернуться в библиотеку
+          </Button>
+        }
+      />
+    );
+  }
+
+  const game = page.game;
+  const installation = page.installation;
+  const missing = installation?.status === "missing";
+  const needsChoice = page.needsChoice;
+  const accent = game.accent ?? "#d9a441";
+  const cover = toAssetUrl(game.coverFile);
+  const coverStyle = cover
+    ? {
+        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.55)), url("${cover}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }
+    : {
+        backgroundImage: `radial-gradient(120% 80% at 20% 0%, ${accent}55, transparent 55%), linear-gradient(155deg, ${accent}33, #0b0c0f 75%)`,
+      };
+
+  function openEdit() {
+    setTitle(game.title);
+    setDescription(game.description);
+    setNotes(game.notes);
+    setTags(game.tags.join(", "));
+    setEditOpen(true);
+  }
+
+  async function play() {
+    setLaunching(true);
+    try {
+      const result = await api.launchGame(game.id);
+      if (result.status === "running") {
+        push("success", "Игра запущена");
+      } else {
+        push("error", result.error ?? "Не удалось запустить игру");
+      }
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setLaunching(false);
+    }
+  }
+
+  async function toggleFavorite() {
+    try {
+      await api.toggleFavorite(game.id);
+      await reload();
+    } catch (err) {
+      push("error", errorMessage(err));
+    }
+  }
+
+  async function saveEdit() {
+    setBusy(true);
+    try {
+      await api.updateGame(game.id, {
+        title,
+        description,
+        notes,
+        tags: tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      });
+      setEditOpen(false);
+      await reload();
+      push("success", "Изменения сохранены");
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pickCover() {
+    try {
+      const path = await api.pickImage();
+      if (!path) return;
+      await api.setGameCover(game.id, path);
+      await reload();
+      push("success", "Обложка обновлена");
+    } catch (err) {
+      push("error", errorMessage(err));
+    }
+  }
+
+  async function relink() {
+    try {
+      const exe = await api.pickExe();
+      if (!exe) return;
+      await api.relinkGame(game.id, exe);
+      await reload();
+      push("success", "Игра переподключена");
+    } catch (err) {
+      push("error", errorMessage(err));
+    }
+  }
+
+  async function choose(path: string) {
+    try {
+      await api.chooseExe(game.id, path);
+      await reload();
+      push("success", "Файл запуска выбран");
+    } catch (err) {
+      push("error", errorMessage(err));
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await api.deleteGame(game.id);
+      navigate("/");
+    } catch (err) {
+      push("error", errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function openFolder() {
+    void api.openGameFolder(game.id).catch((err) => push("error", errorMessage(err)));
+  }
+
   return (
-    <section className="placeholder">
-      <p className="eyebrow">Игра</p>
-      <h2>Страница игры</h2>
-      <p>Шаблон страницы появится на следующем шаге.</p>
-    </section>
+    <article
+      className="game-page"
+      data-testid="game-page"
+      style={{ "--accent": accent } as CSSProperties}
+    >
+      <button className="back" onClick={() => navigate("/")}>
+        <ArrowLeft size={14} />
+        Библиотека
+      </button>
+
+      <div className="hero">
+        <div className="hero__bg" style={coverStyle} />
+        <div className="hero__veil" />
+        <div className="hero__inner">
+          <div
+            className="hero__cover"
+            data-initials={initials(game.title)}
+            data-cover={cover ? "image" : "placeholder"}
+            style={coverStyle}
+          />
+          <div className="hero__info">
+            <div className="hero__studio">
+              {game.developer ?? "Неизвестный разработчик"}
+              {game.releaseYear ? ` · ${game.releaseYear}` : ""}
+            </div>
+            <div className="hero__title-row">
+              <h1 className="hero__title">{game.title}</h1>
+              <button
+                className={`hero__favorite${game.favorite ? " is-active" : ""}`}
+                aria-label={game.favorite ? "Убрать из избранного" : "В избранное"}
+                onClick={() => void toggleFavorite()}
+              >
+                {game.favorite ? "★" : "☆"}
+              </button>
+            </div>
+            <div className="chips">
+              {game.tags.slice(0, 3).map((tag) => (
+                <span className="chip" key={tag}>
+                  {tag}
+                </span>
+              ))}
+              {installation?.version ? (
+                <span className="chip">v{installation.version}</span>
+              ) : null}
+            </div>
+            <div className="hero__actions">
+              <Button
+                variant="primary"
+                onClick={() => void play()}
+                disabled={missing || needsChoice || launching}
+              >
+                <Play size={15} fill="currentColor" />
+                {missing
+                  ? "Не найдена"
+                  : needsChoice
+                    ? "Выбрать exe"
+                    : launching
+                      ? "Запускаю…"
+                      : "Играть"}
+              </Button>
+              <Button variant="ghost" onClick={openFolder} disabled={!installation}>
+                <FolderOpen size={15} />
+                Папка
+              </Button>
+              <Button variant="ghost" onClick={openEdit}>
+                <Pencil size={15} />
+                Изменить
+              </Button>
+            </div>
+          </div>
+          <div className="hero__hours">
+            <b>{formatDuration(page.stats.totalSec)}</b>
+            <span>в игре</span>
+          </div>
+        </div>
+      </div>
+
+      {missing ? (
+        <div className="missing-banner" data-testid="missing-banner">
+          <div>
+            <b>Игра не найдена.</b> Папка удалена или перемещена. Статистика
+            сохранена.
+          </div>
+          <Button variant="ghost" onClick={() => void relink()}>
+            <RefreshCw size={14} />
+            Указать папку заново
+          </Button>
+        </div>
+      ) : null}
+
+      {needsChoice && installation?.candidates.length ? (
+        <div className="choice-banner">
+          <div>
+            <b>Выберите файл запуска.</b> В папке несколько подходящих exe.
+          </div>
+          <div className="choice-list">
+            {installation.candidates.map((candidate) => (
+              <button
+                key={candidate.path}
+                className="choice"
+                onClick={() => void choose(candidate.path)}
+              >
+                <span>{candidate.path.split(/[\\/]/).pop()}</span>
+                <small>{candidate.path}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="page-grid">
+        <div className="page-main">
+          <section className="panel">
+            <h3>Об игре</h3>
+            <p>{game.description || "Описание пока не заполнено."}</p>
+            {game.tags.length ? (
+              <div className="tags">
+                {game.tags.map((tag) => (
+                  <span className="tag" key={tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="panel">
+            <h3>Заметки</h3>
+            <p className="notes">{game.notes || "Заметок пока нет."}</p>
+          </section>
+
+          <section className="panel">
+            <h3>Последние сессии</h3>
+            <SessionsTable sessions={page.sessions} />
+          </section>
+        </div>
+
+        <aside className="page-side">
+          <section className="panel stats">
+            <div className="stat">
+              <b>{formatDuration(page.stats.totalSec)}</b>
+              <span>всего</span>
+            </div>
+            <div className="stat">
+              <b>{page.stats.sessionCount}</b>
+              <span>сессий</span>
+            </div>
+            <div className="stat">
+              <b>{formatShortDate(page.stats.lastPlayed)}</b>
+              <span>запуск</span>
+            </div>
+          </section>
+
+          <section className="panel">
+            <h3>Установка</h3>
+            {installation ? (
+              <>
+                <dl className="install-list">
+                  <div className="kv">
+                    <dt>Файл</dt>
+                    <dd>{installation.exePath.split(/[\\/]/).pop()}</dd>
+                  </div>
+                  <div className="kv">
+                    <dt>Размер</dt>
+                    <dd>{formatBytes(installation.installSizeBytes)}</dd>
+                  </div>
+                  <div className="kv">
+                    <dt>Версия</dt>
+                    <dd>{installation.version ?? "—"}</dd>
+                  </div>
+                  <div className="kv">
+                    <dt>Статус</dt>
+                    <dd className={missing ? "text-bad" : undefined}>
+                      {missing
+                        ? "не найдена"
+                        : installation.status === "needsChoice"
+                          ? "нужен выбор"
+                          : "на диске"}
+                    </dd>
+                  </div>
+                  <div className="kv kv--path">
+                    <dt>Путь</dt>
+                    <dd>{installation.rootPath}</dd>
+                  </div>
+                </dl>
+                <div className="path-row">
+                  <Button variant="ghost" onClick={openFolder}>
+                    Открыть папку
+                  </Button>
+                  <Button variant="ghost" onClick={openEdit}>
+                    Изменить
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p className="muted">Установка не найдена.</p>
+            )}
+          </section>
+
+          <section className="panel">
+            <h3>Действия</h3>
+            <div className="action-list">
+              <Button variant="ghost" onClick={() => void pickCover()}>
+                <ImagePlus size={15} />
+                Заменить обложку
+              </Button>
+              <Button variant="ghost" onClick={() => void relink()}>
+                <RefreshCw size={15} />
+                Переподключить
+              </Button>
+              <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                <Trash2 size={15} />
+                Удалить из библиотеки
+              </Button>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <Dialog
+        open={editOpen}
+        title="Редактировать игру"
+        onClose={() => setEditOpen(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditOpen(false)}>
+              Отмена
+            </Button>
+            <Button variant="primary" onClick={() => void saveEdit()} disabled={busy}>
+              {busy ? "Сохраняю…" : "Сохранить"}
+            </Button>
+          </>
+        }
+      >
+        <label className="field">
+          <span>Название</span>
+          <input value={title} onChange={(event) => setTitle(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Описание</span>
+          <textarea
+            rows={4}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Заметки</span>
+          <textarea
+            rows={3}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Теги через запятую</span>
+          <input value={tags} onChange={(event) => setTags(event.target.value)} />
+        </label>
+      </Dialog>
+
+      <Dialog
+        open={deleteOpen}
+        title="Удалить игру из библиотеки?"
+        onClose={() => setDeleteOpen(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
+              Отмена
+            </Button>
+            <Button variant="danger" onClick={() => void remove()} disabled={busy}>
+              Удалить
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Будут удалены {formatDuration(page.stats.totalSec)} статистики. Файлы
+          игры на диске это не затронет.
+        </p>
+      </Dialog>
+    </article>
   );
 }
