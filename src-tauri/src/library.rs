@@ -1,0 +1,403 @@
+use antropic_core::db;
+use antropic_core::models::{Game, GameStats, Installation, InstallationStatus, Session};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+use crate::error::AppError;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GameCardDto {
+    pub id: String,
+    pub title: String,
+    pub cover_file: Option<String>,
+    pub accent: Option<String>,
+    pub total_sec: i64,
+    pub session_count: i64,
+    pub last_played: Option<String>,
+    pub added_at: String,
+    pub status: String,
+    pub favorite: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GameDto {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub notes: String,
+    pub developer: Option<String>,
+    pub release_year: Option<i32>,
+    pub tags: Vec<String>,
+    pub cover_file: Option<String>,
+    pub backdrop_file: Option<String>,
+    pub accent: Option<String>,
+    pub favorite: bool,
+    pub manual_fields: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CandidateDto {
+    pub path: String,
+    pub score: i32,
+    pub product_name: Option<String>,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallationDto {
+    pub id: String,
+    pub root_path: String,
+    pub exe_path: String,
+    pub working_dir: String,
+    pub args: String,
+    pub status: String,
+    pub candidates: Vec<CandidateDto>,
+    pub manual_fields: Vec<String>,
+    pub exe_size: Option<u64>,
+    pub install_size_bytes: Option<u64>,
+    pub version: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsDto {
+    pub total_sec: i64,
+    pub session_count: i64,
+    pub last_played: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionDto {
+    pub id: String,
+    pub started_at: String,
+    pub ended_at: Option<String>,
+    pub duration_sec: i64,
+    pub exit_code: Option<i32>,
+    pub status: String,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GamePageDto {
+    pub game: GameDto,
+    pub installation: Option<InstallationDto>,
+    pub stats: StatsDto,
+    pub sessions: Vec<SessionDto>,
+    pub needs_choice: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateGameDto {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub notes: Option<String>,
+    pub tags: Option<Vec<String>>,
+}
+
+pub fn list_games(
+    conn: &rusqlite::Connection,
+    data_dir: &Path,
+) -> Result<Vec<GameCardDto>, AppError> {
+    let mut stmt = conn.prepare("SELECT id FROM games ORDER BY sort_title")?;
+    let ids: Vec<String> = stmt
+        .query_map([], |row| row.get(0))?
+        .collect::<Result<_, _>>()?;
+    drop(stmt);
+
+    let mut cards = Vec::with_capacity(ids.len());
+    for id in ids {
+        let Some(game) = db::get_game(conn, &id)? else {
+            continue;
+        };
+        let installation = db::installation_for_game(conn, &id)?;
+        let stats = db::stats_for_game(conn, &id)?;
+        cards.push(GameCardDto {
+            id: game.id.clone(),
+            title: game.title.clone(),
+            cover_file: absolute(game.cover_path.as_deref(), data_dir),
+            accent: game.accent.clone(),
+            total_sec: stats.total_sec,
+            session_count: stats.session_count,
+            last_played: stats.last_played.map(antropic_core::time::to_db),
+            added_at: antropic_core::time::to_db(game.created_at),
+            status: installation
+                .as_ref()
+                .map(|installation| status_string(installation.status))
+                .unwrap_or_else(|| "missing".into()),
+            favorite: game.favorite,
+        });
+    }
+    Ok(cards)
+}
+
+pub fn get_game_page(
+    conn: &rusqlite::Connection,
+    id: &str,
+    data_dir: &Path,
+) -> Result<GamePageDto, AppError> {
+    let game =
+        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    let installation = db::installation_for_game(conn, id)?;
+    let stats = db::stats_for_game(conn, id)?;
+    let sessions = db::sessions_for_game(conn, id, 10)?;
+    Ok(GamePageDto {
+        game: to_game_dto(&game, data_dir),
+        needs_choice: installation
+            .as_ref()
+            .is_some_and(|installation| installation.status == InstallationStatus::NeedsChoice),
+        installation: installation.as_ref().map(to_installation_dto),
+        stats: to_stats_dto(&stats),
+        sessions: sessions.iter().map(to_session_dto).collect(),
+    })
+}
+
+pub fn update_game(
+    conn: &rusqlite::Connection,
+    id: &str,
+    patch: &UpdateGameDto,
+    now: DateTime<Utc>,
+    data_dir: &Path,
+) -> Result<GamePageDto, AppError> {
+    let mut game =
+        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+
+    if let Some(title) = &patch.title {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err(AppError::new("invalid_title", "title cannot be empty"));
+        }
+        game.title = title.to_string();
+        game.sort_title = title.to_lowercase();
+        push_manual(&mut game.manual_fields, "title");
+    }
+    if let Some(description) = &patch.description {
+        game.description = description.clone();
+        push_manual(&mut game.manual_fields, "description");
+    }
+    if let Some(notes) = &patch.notes {
+        game.notes = notes.clone();
+        push_manual(&mut game.manual_fields, "notes");
+    }
+    if let Some(tags) = &patch.tags {
+        game.tags = tags.clone();
+        push_manual(&mut game.manual_fields, "tags");
+    }
+    game.updated_at = now;
+    db::update_game(conn, &game)?;
+    get_game_page(conn, id, data_dir)
+}
+
+pub fn set_game_cover(
+    conn: &rusqlite::Connection,
+    id: &str,
+    source: &Path,
+    data_dir: &Path,
+    now: DateTime<Utc>,
+) -> Result<GamePageDto, AppError> {
+    let mut game =
+        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    let out_dir = data_dir.join("covers").join(id);
+    let files = crate::images::import_cover(source, &out_dir)
+        .map_err(|err| AppError::new("cover", err.to_string()))?;
+
+    game.cover_path = Some(files.cover.to_string_lossy().to_string());
+    game.backdrop_path = Some(files.backdrop.to_string_lossy().to_string());
+    game.accent = Some(files.accent);
+    push_manual(&mut game.manual_fields, "cover");
+    game.updated_at = now;
+    db::update_game(conn, &game)?;
+    get_game_page(conn, id, data_dir)
+}
+
+pub fn toggle_favorite(conn: &rusqlite::Connection, id: &str) -> Result<bool, AppError> {
+    let mut game =
+        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    game.favorite = !game.favorite;
+    db::update_game(conn, &game)?;
+    Ok(game.favorite)
+}
+
+pub fn choose_exe(
+    conn: &mut rusqlite::Connection,
+    id: &str,
+    path: &Path,
+    now: DateTime<Utc>,
+    data_dir: &Path,
+) -> Result<GamePageDto, AppError> {
+    let installation = db::installation_for_game(conn, id)?
+        .ok_or_else(|| AppError::new("not_found", "installation does not exist"))?;
+    let allowed = installation
+        .launch_candidates
+        .iter()
+        .any(|candidate| crate::scan::path_key(&candidate.path) == crate::scan::path_key(path));
+    if !allowed {
+        return Err(AppError::new(
+            "invalid_candidate",
+            "chosen exe is not one of the launch candidates",
+        ));
+    }
+    crate::scan::apply_exe_choice(conn, id, path, now)
+        .map_err(|err| AppError::new("choose_exe", err.to_string()))?;
+    get_game_page(conn, id, data_dir)
+}
+
+pub fn relink_game(
+    conn: &mut rusqlite::Connection,
+    id: &str,
+    exe: &Path,
+    now: DateTime<Utc>,
+    data_dir: &Path,
+) -> Result<GamePageDto, AppError> {
+    let metadata = std::fs::metadata(exe)
+        .map_err(|_| AppError::new("invalid_exe", "chosen exe does not exist"))?;
+    if !metadata.is_file() {
+        return Err(AppError::new("invalid_exe", "chosen exe is not a file"));
+    }
+
+    let mut game =
+        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    let mut installation = db::installation_for_game(conn, id)?
+        .ok_or_else(|| AppError::new("not_found", "installation does not exist"))?;
+
+    let pe = crate::scan::read_pe(exe);
+    let product = pe
+        .as_ref()
+        .and_then(|info| info.product_name.as_deref())
+        .unwrap_or_default();
+    let exe_name = exe
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .unwrap_or_default();
+    installation.root_path = exe
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| installation.root_path.clone());
+    installation.exe_path = exe.to_path_buf();
+    installation.working_dir = crate::scan::default_working_dir(exe);
+    installation.status = InstallationStatus::Installed;
+    installation.exe_size = Some(metadata.len());
+    installation.version = pe.as_ref().and_then(|info| info.version.clone());
+    installation.fingerprint_strong =
+        antropic_core::fingerprint::strong(&exe_name, metadata.len(), product);
+    installation.fingerprint_weak =
+        antropic_core::fingerprint::weak(&exe_name, product, &game.title);
+    installation.launch_candidates.clear();
+    installation.last_seen_at = Some(now);
+    push_manual(&mut installation.manual_install_fields, "exe_path");
+    push_manual(&mut installation.manual_install_fields, "working_dir");
+    db::update_installation(conn, &installation)?;
+
+    game.updated_at = now;
+    db::update_game(conn, &game)?;
+    get_game_page(conn, id, data_dir)
+}
+
+pub fn delete_game(conn: &rusqlite::Connection, id: &str) -> Result<(), AppError> {
+    let changed = conn.execute("DELETE FROM games WHERE id = ?1", [id])?;
+    if changed == 0 {
+        return Err(AppError::new("not_found", "game does not exist"));
+    }
+    Ok(())
+}
+
+fn push_manual(fields: &mut Vec<String>, name: &str) {
+    if !fields.iter().any(|field| field == name) {
+        fields.push(name.to_string());
+    }
+}
+
+#[allow(dead_code)]
+fn to_game_dto(game: &Game, data_dir: &Path) -> GameDto {
+    GameDto {
+        id: game.id.clone(),
+        title: game.title.clone(),
+        description: game.description.clone(),
+        notes: game.notes.clone(),
+        developer: game.developer.clone(),
+        release_year: game.release_year,
+        tags: game.tags.clone(),
+        cover_file: absolute(game.cover_path.as_deref(), data_dir),
+        backdrop_file: absolute(game.backdrop_path.as_deref(), data_dir),
+        accent: game.accent.clone(),
+        favorite: game.favorite,
+        manual_fields: game.manual_fields.clone(),
+    }
+}
+
+#[allow(dead_code)]
+fn to_installation_dto(installation: &Installation) -> InstallationDto {
+    InstallationDto {
+        id: installation.id.clone(),
+        root_path: installation.root_path.to_string_lossy().to_string(),
+        exe_path: installation.exe_path.to_string_lossy().to_string(),
+        working_dir: installation.working_dir.to_string_lossy().to_string(),
+        args: installation.args.clone(),
+        status: installation.status.as_str().to_string(),
+        candidates: installation
+            .launch_candidates
+            .iter()
+            .map(|candidate| CandidateDto {
+                path: candidate.path.to_string_lossy().to_string(),
+                score: candidate.score,
+                product_name: candidate.product_name.clone(),
+                size: candidate.size,
+            })
+            .collect(),
+        manual_fields: installation.manual_install_fields.clone(),
+        exe_size: installation.exe_size,
+        install_size_bytes: installation.install_size_bytes,
+        version: installation.version.clone(),
+    }
+}
+
+#[allow(dead_code)]
+fn to_stats_dto(stats: &GameStats) -> StatsDto {
+    StatsDto {
+        total_sec: stats.total_sec,
+        session_count: stats.session_count,
+        last_played: stats.last_played.map(antropic_core::time::to_db),
+    }
+}
+
+#[allow(dead_code)]
+fn to_session_dto(session: &Session) -> SessionDto {
+    SessionDto {
+        id: session.id.clone(),
+        started_at: antropic_core::time::to_db(session.started_at),
+        ended_at: session.ended_at.map(antropic_core::time::to_db),
+        duration_sec: session.duration_sec,
+        exit_code: session.exit_code,
+        status: session.status.as_str().to_string(),
+        error: session.error.clone(),
+    }
+}
+
+#[allow(dead_code)]
+fn status_string(status: InstallationStatus) -> String {
+    match status {
+        InstallationStatus::Installed => "installed",
+        InstallationStatus::Missing => "missing",
+        InstallationStatus::NeedsChoice => "needsChoice",
+    }
+    .to_string()
+}
+
+#[allow(dead_code)]
+fn absolute(value: Option<&str>, data_dir: &Path) -> Option<String> {
+    value.map(|value| {
+        let path = Path::new(value);
+        if path.is_absolute() {
+            value.to_string()
+        } else {
+            data_dir.join(path).to_string_lossy().to_string()
+        }
+    })
+}

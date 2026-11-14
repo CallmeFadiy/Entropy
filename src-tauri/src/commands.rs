@@ -13,6 +13,7 @@ use crate::launch::{
     build_request, resolve_tracker_path, wait_for_start, write_request_atomic, InitialRoute,
     LaunchResultDto, StartOutcome,
 };
+use crate::library::{GameCardDto, GamePageDto, UpdateGameDto};
 use crate::state::AppState;
 
 fn lock_db<'a>(
@@ -174,4 +175,74 @@ pub fn ui_ready(state: State<'_, AppState>) {
 #[tauri::command]
 pub fn initial_route(state: State<'_, AppState>) -> InitialRoute {
     state.initial_route.clone()
+}
+
+#[tauri::command]
+pub fn list_games(state: State<'_, AppState>) -> Result<Vec<GameCardDto>, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::list_games(&conn, &state.data_dir)
+}
+
+#[tauri::command]
+pub fn get_game(state: State<'_, AppState>, id: String) -> Result<GamePageDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::get_game_page(&conn, &id, &state.data_dir)
+}
+
+#[tauri::command]
+pub fn update_game(
+    state: State<'_, AppState>,
+    id: String,
+    patch: UpdateGameDto,
+) -> Result<GamePageDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::update_game(&conn, &id, &patch, Utc::now(), &state.data_dir)
+}
+
+#[tauri::command]
+pub fn set_game_cover(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> Result<GamePageDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::set_game_cover(&conn, &id, Path::new(&path), &state.data_dir, Utc::now())
+}
+
+#[tauri::command]
+pub fn toggle_favorite(state: State<'_, AppState>, id: String) -> Result<bool, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::toggle_favorite(&conn, &id)
+}
+
+#[tauri::command]
+pub fn choose_exe(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> Result<GamePageDto, AppError> {
+    let mut conn = lock_db(&state)?;
+    crate::library::choose_exe(
+        &mut conn,
+        &id,
+        Path::new(&path),
+        Utc::now(),
+        &state.data_dir,
+    )
+}
+
+#[tauri::command]
+pub fn relink_game(
+    state: State<'_, AppState>,
+    id: String,
+    exe: String,
+) -> Result<GamePageDto, AppError> {
+    let mut conn = lock_db(&state)?;
+    crate::library::relink_game(&mut conn, &id, Path::new(&exe), Utc::now(), &state.data_dir)
+}
+
+#[tauri::command]
+pub fn delete_game(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::delete_game(&conn, &id)
 }

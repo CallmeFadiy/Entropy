@@ -212,6 +212,54 @@ pub fn installation_for_game(
     }
 }
 
+pub fn update_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
+    conn.execute(
+        "UPDATE games SET title = ?2, sort_title = ?3, description = ?4, notes = ?5, cover_path = ?6, backdrop_path = ?7, accent = ?8, developer = ?9, release_year = ?10, tags = ?11, favorite = ?12, manual_fields = ?13, updated_at = ?14 WHERE id = ?1",
+        params![
+            game.id,
+            game.title,
+            game.sort_title,
+            game.description,
+            game.notes,
+            game.cover_path,
+            game.backdrop_path,
+            game.accent,
+            game.developer,
+            game.release_year,
+            serde_json::to_string(&game.tags)?,
+            if game.favorite { 1i64 } else { 0i64 },
+            serde_json::to_string(&game.manual_fields)?,
+            to_db(game.updated_at),
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn update_installation(conn: &Connection, inst: &Installation) -> Result<(), DbError> {
+    conn.execute(
+        "UPDATE installations SET root_path = ?2, exe_path = ?3, working_dir = ?4, args = ?5, status = ?6, launch_candidates = ?7, manual_install_fields = ?8, fingerprint_strong = ?9, fingerprint_weak = ?10, exe_size = ?11, install_size_bytes = ?12, size_checked_at = ?13, version = ?14, last_seen_at = ?15, added_at = ?16 WHERE id = ?1",
+        params![
+            inst.id,
+            inst.root_path.to_string_lossy(),
+            inst.exe_path.to_string_lossy(),
+            inst.working_dir.to_string_lossy(),
+            inst.args,
+            inst.status.as_str(),
+            serde_json::to_string(&inst.launch_candidates)?,
+            serde_json::to_string(&inst.manual_install_fields)?,
+            inst.fingerprint_strong,
+            inst.fingerprint_weak,
+            inst.exe_size.map(|value| value as i64),
+            inst.install_size_bytes.map(|value| value as i64),
+            inst.size_checked_at.map(to_db),
+            inst.version,
+            inst.last_seen_at.map(to_db),
+            to_db(inst.added_at),
+        ],
+    )?;
+    Ok(())
+}
+
 pub fn insert_session(conn: &Connection, session: &Session) -> Result<(), DbError> {
     conn.execute(
         "INSERT INTO sessions (id, game_id, installation_id, started_at, ended_at, last_heartbeat, duration_sec, exit_code, status, error, tracker_pid, created_at)

@@ -2,6 +2,7 @@ pub mod commands;
 pub mod error;
 pub mod images;
 pub mod launch;
+pub mod library;
 pub mod paths;
 pub mod scan;
 pub mod state;
@@ -57,7 +58,15 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
         .invoke_handler(tauri::generate_handler![
             commands::launch_game,
             commands::ui_ready,
-            commands::initial_route
+            commands::initial_route,
+            commands::list_games,
+            commands::get_game,
+            commands::update_game,
+            commands::set_game_cover,
+            commands::toggle_favorite,
+            commands::choose_exe,
+            commands::relink_game,
+            commands::delete_game
         ])
         .run(tauri::generate_context!())?;
 

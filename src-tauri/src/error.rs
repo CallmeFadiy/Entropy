@@ -30,6 +30,12 @@ impl From<antropic_core::db::DbError> for AppError {
     }
 }
 
+impl From<rusqlite::Error> for AppError {
+    fn from(value: rusqlite::Error) -> Self {
+        Self::new("db", value.to_string())
+    }
+}
+
 impl From<std::io::Error> for AppError {
     fn from(value: std::io::Error) -> Self {
         Self::new("io", value.to_string())
