@@ -1,7 +1,9 @@
 pub mod commands;
 pub mod error;
+pub mod images;
 pub mod launch;
 pub mod paths;
+pub mod scan;
 pub mod state;
 
 use std::sync::Mutex;
