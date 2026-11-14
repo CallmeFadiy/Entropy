@@ -1,9 +1,214 @@
+import {
+  Archive,
+  FolderOpen,
+  HardDrive,
+  RefreshCw,
+  ScrollText,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { api } from "../api/client";
+import type { Settings } from "../api/types";
+import { Button } from "../components/Button";
+import { useToasts } from "../hooks/useToasts";
+import { errorMessage } from "../lib/errors";
+
 export function SettingsPage() {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { push } = useToasts();
+
+  useEffect(() => {
+    let alive = true;
+    void api
+      .getSettings()
+      .then((loaded) => {
+        if (alive) setSettings(loaded);
+      })
+      .catch((err) => {
+        if (alive) setError(errorMessage(err));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function save(patch: Parameters<typeof api.setSettings>[0]) {
+    setBusy(true);
+    try {
+      setSettings(await api.setSettings(patch));
+      setError(null);
+    } catch (err) {
+      setError(errorMessage(err));
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pickRoot() {
+    const root = await api.pickRootFolder();
+    if (!root) return;
+    await save({ rootPath: root });
+    await scan();
+  }
+
+  async function scan() {
+    setBusy(true);
+    try {
+      await api.scanLibrary();
+      push("info", "Сканирование запущено");
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function backup() {
+    setBusy(true);
+    try {
+      const path = await api.makeBackup();
+      push("success", `Копия создана: ${path.split(/[\\/]/).pop()}`);
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!settings) {
+    return (
+      <div className="game-loading">
+        {error ? <span className="form-error">{error}</span> : "Загружаю настройки…"}
+      </div>
+    );
+  }
+
   return (
-    <section className="placeholder">
-      <p className="eyebrow">Настройки</p>
-      <h2>Настройки</h2>
-      <p>Настройки появятся на следующем шаге.</p>
+    <section className="settings-page" data-testid="settings">
+      <div className="page-title">
+        <h2>Настройки</h2>
+        <p>Всё локально. Аккаунта, облака и телеметрии нет.</p>
+      </div>
+
+      <section className="panel settings-section">
+        <h3>Библиотека</h3>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Корневая папка</div>
+            <div className="setting-value mono">{settings.rootPath ?? "не выбрана"}</div>
+          </div>
+          <div className="setting-actions">
+            <Button variant="ghost" onClick={() => void pickRoot()} disabled={busy}>
+              <FolderOpen size={15} />
+              Выбрать папку
+            </Button>
+            <Button variant="ghost" onClick={() => void scan()} disabled={busy}>
+              <RefreshCw size={15} />
+              Сканировать
+            </Button>
+          </div>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">После запуска игры</div>
+            <div className="setting-hint">
+              Лаунчер закроется или останется открытым.
+            </div>
+          </div>
+          <div className="radio-group">
+            <label className="radio">
+              <input
+                type="radio"
+                name="after-launch"
+                checked={settings.afterLaunch === "close"}
+                onChange={() => void save({ afterLaunch: "close" })}
+              />
+              Закрыть лаунчер
+            </label>
+            <label className="radio">
+              <input
+                type="radio"
+                name="after-launch"
+                checked={settings.afterLaunch === "keep"}
+                onChange={() => void save({ afterLaunch: "keep" })}
+              />
+              Оставить открытым
+            </label>
+          </div>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Возвращаться после игры</div>
+            <div className="setting-hint">
+              Открыть страницу игры, когда процесс завершится.
+            </div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.returnAfterGame}
+              onChange={(event) =>
+                void save({ returnAfterGame: event.target.checked })
+              }
+            />
+            <span />
+          </label>
+        </div>
+      </section>
+
+      <section className="panel settings-section">
+        <h3>Данные</h3>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Папка данных</div>
+            <div className="setting-value mono">{settings.dataDir}</div>
+          </div>
+          <div className="setting-actions">
+            <Button variant="ghost" onClick={() => void api.openDataFolder()}>
+              <HardDrive size={15} />
+              Открыть
+            </Button>
+          </div>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Резервная копия</div>
+            <div className="setting-hint">
+              SQLite-копия базы. Хранятся последние пять.
+            </div>
+          </div>
+          <Button variant="ghost" onClick={() => void backup()} disabled={busy}>
+            <Archive size={15} />
+            Сделать копию
+          </Button>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Логи</div>
+            <div className="setting-hint">Диагностика лаунчера и трекера.</div>
+          </div>
+          <Button variant="ghost" onClick={() => void api.openLogs()}>
+            <ScrollText size={15} />
+            Открыть логи
+          </Button>
+        </div>
+      </section>
+
+      <section className="panel settings-section">
+        <h3>О программе</h3>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Antropic Launcher</div>
+            <div className="setting-hint">Версия {settings.appVersion}</div>
+          </div>
+          <span className="badge">Windows · офлайн</span>
+        </div>
+      </section>
+
+      {error ? <div className="form-error">{error}</div> : null}
     </section>
   );
 }
