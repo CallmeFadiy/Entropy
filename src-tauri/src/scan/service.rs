@@ -1,0 +1,111 @@
+use antropic_core::models::LaunchCandidate;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::images::{find_local_cover, import_cover};
+use crate::scan::apply::{apply_scan, ScannedGame};
+use crate::scan::metadata::{clean_title, read_pe};
+use crate::scan::{discover, rank, ScanError, ScanSummary};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanProgress {
+    pub phase: String,
+    pub checked: u32,
+    pub found: u32,
+    pub total: Option<u32>,
+}
+
+pub fn run_scan(
+    conn: &mut rusqlite::Connection,
+    root: &Path,
+    data_dir: &Path,
+    cancel: &AtomicBool,
+    mut progress: impl FnMut(ScanProgress),
+    now: DateTime<Utc>,
+) -> Result<ScanSummary, ScanError> {
+    let folders = discover(root)?;
+    let total = folders.len() as u32;
+    progress(ScanProgress {
+        phase: "discover".into(),
+        checked: 0,
+        found: total,
+        total: Some(total),
+    });
+
+    let mut scanned = Vec::new();
+    for (index, folder) in folders.iter().enumerate() {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
+
+        let folder_name = folder
+            .game_dir
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| clean_title(""));
+        let ranked = rank(&folder_name, &folder.exes);
+        if ranked.candidates.is_empty() {
+            continue;
+        }
+
+        let chosen = ranked.chosen.clone();
+        let pe = chosen.as_ref().and_then(|exe| read_pe(&exe.exe_path));
+        let cover = find_local_cover(&folder.game_dir).and_then(|source| {
+            let out_dir = data_dir.join("covers").join(&folder_name);
+            match import_cover(&source, &out_dir) {
+                Ok(files) => Some(files),
+                Err(err) => {
+                    tracing::warn!(error = %err, "could not import local cover");
+                    None
+                }
+            }
+        });
+
+        scanned.push(ScannedGame {
+            folder_name,
+            game_dir: folder.game_dir.clone(),
+            chosen,
+            candidates: ranked.candidates,
+            pe,
+            cover,
+        });
+
+        progress(ScanProgress {
+            phase: "rank".into(),
+            checked: index as u32 + 1,
+            found: scanned.len() as u32,
+            total: Some(total),
+        });
+    }
+
+    let complete = !cancel.load(Ordering::SeqCst);
+    let summary = apply_scan(conn, root, &scanned, complete, now)?;
+    progress(ScanProgress {
+        phase: "done".into(),
+        checked: total,
+        found: summary.added + summary.updated,
+        total: Some(total),
+    });
+    Ok(summary)
+}
+
+#[allow(dead_code)]
+fn make_scanned(
+    folder_name: &str,
+    game_dir: &Path,
+    chosen: Option<crate::scan::DiscoveredExe>,
+    candidates: Vec<LaunchCandidate>,
+) -> ScannedGame {
+    let pe = chosen.as_ref().and_then(|exe| read_pe(&exe.exe_path));
+    ScannedGame {
+        folder_name: folder_name.to_string(),
+        game_dir: game_dir.to_path_buf(),
+        chosen,
+        candidates,
+        pe,
+        cover: None,
+    }
+}

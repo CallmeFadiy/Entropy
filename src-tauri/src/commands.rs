@@ -1,20 +1,27 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use antropic_core::db;
 use antropic_core::models::{InstallationStatus, Session, SessionStatus};
 use chrono::Utc;
-use tauri::State;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, State};
 use uuid::Uuid;
 
+use crate::backup;
 use crate::error::AppError;
 use crate::launch::{
     build_request, resolve_tracker_path, wait_for_start, write_request_atomic, InitialRoute,
     LaunchResultDto, StartOutcome,
 };
 use crate::library::{GameCardDto, GamePageDto, UpdateGameDto};
+use crate::scan::service::run_scan;
+use crate::scan::ScanSummary;
+use crate::settings::{SettingsDto, SettingsPatchDto};
 use crate::state::AppState;
+use crate::stats::StatsPageDto;
 
 fn lock_db<'a>(
     state: &'a AppState,
@@ -245,4 +252,173 @@ pub fn relink_game(
 pub fn delete_game(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
     let conn = lock_db(&state)?;
     crate::library::delete_game(&conn, &id)
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> Result<SettingsDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::settings::get_settings(&conn, &state.data_dir, env!("CARGO_PKG_VERSION"))
+}
+
+#[tauri::command]
+pub fn set_settings(
+    state: State<'_, AppState>,
+    patch: SettingsPatchDto,
+) -> Result<SettingsDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::settings::set_settings(&conn, &patch, &state.data_dir, env!("CARGO_PKG_VERSION"))
+}
+
+#[tauri::command]
+pub fn get_stats(
+    state: State<'_, AppState>,
+    period_days: Option<i64>,
+) -> Result<StatsPageDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::stats::get_stats(&conn, period_days, Utc::now())
+}
+
+#[tauri::command]
+pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    let db_path = state.db_path.clone();
+    let data_dir = state.data_dir.clone();
+    let cancel = state.scan_cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    let app = app.clone();
+
+    std::thread::spawn(move || {
+        let result = (|| -> Result<ScanSummary, crate::scan::ScanError> {
+            let settings_conn = db::open(&db_path)?;
+            let settings =
+                crate::settings::get_settings(&settings_conn, &data_dir, env!("CARGO_PKG_VERSION"))
+                    .map_err(|err| crate::scan::ScanError::Parse(err.to_string()))?;
+            let root = settings
+                .root_path
+                .ok_or_else(|| crate::scan::ScanError::Parse("root folder is not set".into()))?;
+            let mut conn = db::open(&db_path)?;
+            run_scan(
+                &mut conn,
+                Path::new(&root),
+                &data_dir,
+                &cancel,
+                |progress| {
+                    let _ = app.emit("scan:progress", progress);
+                },
+                Utc::now(),
+            )
+        })();
+
+        match result {
+            Ok(summary) => {
+                let _ = app.emit("scan:done", summary);
+            }
+            Err(err) => {
+                let _ = app.emit("scan:error", err.to_string());
+            }
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn cancel_scan(state: State<'_, AppState>) {
+    state.scan_cancel.store(true, Ordering::SeqCst);
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct GameSizeEvent {
+    game_id: String,
+    bytes: Option<u64>,
+}
+
+#[tauri::command]
+pub fn refresh_install_size(app: AppHandle, state: State<'_, AppState>, game_id: String) {
+    let db_path = state.db_path.clone();
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Ok(conn) = db::open(&db_path) else {
+            return;
+        };
+        match crate::stats::refresh_install_size(&conn, &game_id, Utc::now()) {
+            Ok(bytes) => {
+                let _ = app.emit("game:size", GameSizeEvent { game_id, bytes });
+            }
+            Err(err) => tracing::warn!(error = %err, "folder size refresh failed"),
+        }
+    });
+}
+
+#[tauri::command]
+pub fn launch_untracked(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
+    let conn = lock_db(&state)?;
+    let installation = db::installation_for_game(&conn, &id)?
+        .ok_or_else(|| AppError::new("not_found", "installation does not exist"))?;
+    drop(conn);
+    shell_execute_runas(&installation.exe_path, &installation.working_dir)
+}
+
+#[tauri::command]
+pub fn make_backup(state: State<'_, AppState>) -> Result<String, AppError> {
+    let conn = lock_db(&state)?;
+    let path = backup::ensure_daily_backup(&conn, &state.data_dir, Utc::now(), true)?
+        .ok_or_else(|| AppError::new("backup", "backup was not created"))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn open_data_folder(state: State<'_, AppState>) -> Result<(), AppError> {
+    open_path(&state.data_dir)
+}
+
+#[tauri::command]
+pub fn open_logs(state: State<'_, AppState>) -> Result<(), AppError> {
+    let logs = state.data_dir.join("logs");
+    std::fs::create_dir_all(&logs)?;
+    open_path(&logs)
+}
+
+fn open_path(path: &Path) -> Result<(), AppError> {
+    Command::new("explorer").arg(path).spawn()?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn shell_execute_runas(exe: &Path, cwd: &Path) -> Result<(), AppError> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    fn wide(value: &OsStr) -> Vec<u16> {
+        value.encode_wide().chain(Some(0)).collect()
+    }
+
+    let operation = wide(OsStr::new("runas"));
+    let file = wide(exe.as_os_str());
+    let directory = wide(cwd.as_os_str());
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            directory.as_ptr(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result as isize <= 32 {
+        Err(AppError::new(
+            "shell_execute",
+            format!("ShellExecuteW failed with code {}", result as isize),
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+fn shell_execute_runas(_exe: &Path, _cwd: &Path) -> Result<(), AppError> {
+    Err(AppError::new("unsupported", "Windows only"))
 }

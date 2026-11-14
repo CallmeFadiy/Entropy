@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod commands;
 pub mod error;
 pub mod images;
@@ -5,9 +6,12 @@ pub mod launch;
 pub mod library;
 pub mod paths;
 pub mod scan;
+pub mod settings;
 pub mod state;
+pub mod stats;
 
-use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use antropic_core::{db, instance::create_ui_mutex};
@@ -35,6 +39,9 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
     if let Err(err) = db::import_pending(&conn, &data_dir.join("pending")) {
         tracing::warn!(error = %err, "pending session import failed");
     }
+    if let Err(err) = backup::ensure_daily_backup(&conn, &data_dir, Utc::now(), false) {
+        tracing::warn!(error = %err, "daily backup failed");
+    }
 
     let started_at = Instant::now();
     let initial_route = launch::parse_initial_route(&std::env::args().collect::<Vec<_>>());
@@ -51,6 +58,7 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
                 data_dir: data_dir.clone(),
                 started_at,
                 initial_route: initial_route.clone(),
+                scan_cancel: Arc::new(AtomicBool::new(false)),
                 _ui_mutex: ui_mutex,
             });
             Ok(())
@@ -66,7 +74,17 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::toggle_favorite,
             commands::choose_exe,
             commands::relink_game,
-            commands::delete_game
+            commands::delete_game,
+            commands::get_settings,
+            commands::set_settings,
+            commands::get_stats,
+            commands::scan_library,
+            commands::cancel_scan,
+            commands::refresh_install_size,
+            commands::launch_untracked,
+            commands::make_backup,
+            commands::open_data_folder,
+            commands::open_logs
         ])
         .run(tauri::generate_context!())?;
 

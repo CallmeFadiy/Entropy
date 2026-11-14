@@ -47,3 +47,9 @@ impl From<crate::launch::LaunchError> for AppError {
         Self::new("launch", value.to_string())
     }
 }
+
+impl From<crate::scan::ScanError> for AppError {
+    fn from(value: crate::scan::ScanError) -> Self {
+        Self::new("scan", value.to_string())
+    }
+}

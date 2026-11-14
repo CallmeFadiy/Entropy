@@ -1,4 +1,5 @@
-use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 use antropic_core::instance::UiMutex;
 use rusqlite::Connection;
@@ -11,5 +12,6 @@ pub struct AppState {
     pub data_dir: std::path::PathBuf,
     pub started_at: std::time::Instant,
     pub initial_route: InitialRoute,
+    pub scan_cancel: Arc<AtomicBool>,
     pub _ui_mutex: UiMutex,
 }

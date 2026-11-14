@@ -3,6 +3,7 @@ use antropic_core::fingerprint::{strong, weak};
 use antropic_core::models::{Game, Installation, InstallationStatus, LaunchCandidate};
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, Transaction};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -21,7 +22,8 @@ pub struct ScannedGame {
     pub cover: Option<CoverFiles>,
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScanSummary {
     pub added: u32,
     pub updated: u32,

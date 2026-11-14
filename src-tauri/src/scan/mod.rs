@@ -2,6 +2,7 @@ pub mod apply;
 pub mod discover;
 pub mod metadata;
 pub mod rank;
+pub mod service;
 
 pub use apply::{apply_exe_choice, apply_scan, path_key, ScanSummary, ScannedGame};
 pub use discover::{discover, DiscoveredExe, FolderCandidate};
