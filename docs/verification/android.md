@@ -60,6 +60,38 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot'
 | `docs/verification/android-game.png` | Страница игры после сессии 35 с |
 | `docs/verification/android-stats.png` | Статистика: 35 сек, 1 сессия, топ |
 | `docs/verification/android-missing.png` | Пропавшая игра в серой группе с сохранённой статистикой |
+| `docs/verification/android-phone-library.png` | Xiaomi 21121210G: 18 реальных игр, Usage Access включён |
+
+## Проверка на физическом устройстве
+
+Устройство: Xiaomi 21121210G, Android 13 (API 33), arm64-v8a, 1080×2400,
+440/450 dpi.
+
+| Сценарий | Результат |
+|---|---|
+| Установка | `adb install -r app-debug.apk` — Success |
+| Usage Access | был выключен; с согласия пользователя выдан `appops GET_USAGE_STATS allow` |
+| Сканер | найдено 18 установленных игр, у всех `getLaunchIntentForPackage != null` |
+| Библиотека | 18 карточек с реальными иконками и названиями, без тестовых записей |
+| История использования | 237 сессий из UsageEvents за 7 дней; топ: Vengeance, Auto Drill, ExoMiner |
+| Новая сессия | тестовая игра запущена, возврат в Entropy: 16 с, 1 сессия |
+| Пропавшая игра | после удаления тестовой игры `installed=0`, 16 с и сессия сохранены |
+| Очистка | тестовая игра и её сессия удалены из БД; осталось 18 игр и 236 сессий |
+
+Скриншот: `docs/verification/android-phone-library.png`.
+
+Особенность MIUI: `adb shell input` и запуск Activity из instrumentation
+блокируются («Abort background activity starts»). Поэтому кнопки на телефоне
+не нажимались через adb: UI проверялся на эмуляторе, а на устройстве —
+установка, сканер, intent запуска, Usage Access, запись сессии и missing.
+
+Проверка данных без UI:
+
+```powershell
+adb shell am instrument -w `
+  -e class com.antropic.entropy.DeviceSmokeTest `
+  com.antropic.entropy.test/androidx.test.runner.AndroidJUnitRunner
+```
 
 ## Замечания
 

@@ -125,6 +125,25 @@ adb shell appops set com.antropic.entropy GET_USAGE_STATS allow
 Valley, Dead Cells, Vampire Survivors, Genshin Impact. Это не настоящие игры, а
 заглушки с одной activity.
 
+## Проверка на устройстве
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+adb shell am instrument -w `
+  -e class com.antropic.entropy.DeviceSmokeTest `
+  com.antropic.entropy.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Тест пишет в logcat (тег `EntropySmoke`) число найденных игр, наличие intent
+запуска у каждой и состояние Usage Access.
+
+На MIUI без «USB-отладки (безопасность)» заблокирован `adb shell input`, а
+instrumentation не может поднять Activity из фона («Abort background activity
+starts»). Тогда UI проверяется на эмуляторе, а на телефоне — установка, сканер,
+intent запуска и статистика. Единственная настройка, которая нужна для
+статистики, — Usage Access; её можно выдать вручную в настройках Android.
+
 ## Ограничения
 
 - В библиотеку попадают только приложения, которые сами сообщают категорию
