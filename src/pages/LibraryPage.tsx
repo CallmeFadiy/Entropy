@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import type { GameCard as GameCardDto } from "../api/types";
 import { EmptyState } from "../components/EmptyState";
-import { GameRow } from "../components/GameRow";
+import { GamePosterCard } from "../components/GamePosterCard";
 import { useLibrary } from "../hooks/useLibrary";
 import { formatDuration } from "../lib/format";
 import {
@@ -39,9 +39,13 @@ function GameGroup({
         </span>
         <span className="game-group__line" />
       </div>
-      <div className="game-group__list">
+      <div className="game-grid">
         {games.map((game) => (
-          <GameRow key={game.id} game={game} onOpen={() => onOpen(game.id)} />
+          <GamePosterCard
+            key={game.id}
+            game={game}
+            onOpen={() => onOpen(game.id)}
+          />
         ))}
       </div>
     </section>

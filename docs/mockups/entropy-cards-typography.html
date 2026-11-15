@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entropy — читаемость и карточки</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080711;
+        --panel: #0e0b1a;
+        --text: #f3edff;
+        --muted: #b0a3cc;
+        --dim: #8a7ba8;
+        --line: rgba(180, 150, 255, 0.16);
+        --line-2: rgba(180, 150, 255, 0.3);
+        --accent: #a78bfa;
+        --accent-2: #f472b6;
+        --accent-3: #60a5fa;
+        --grad: linear-gradient(90deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+        --mesh:
+          radial-gradient(520px 340px at 12% 0%, rgba(167, 139, 250, 0.16), transparent 65%),
+          radial-gradient(560px 380px at 88% 8%, rgba(244, 114, 182, 0.12), transparent 65%),
+          radial-gradient(680px 460px at 52% 100%, rgba(96, 165, 250, 0.1), transparent 70%);
+        --mono: "Cascadia Mono", "Consolas", monospace;
+        --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+        font-family: var(--sans);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--text); }
+      body { padding: 38px; background: var(--mesh), var(--bg); }
+      .page-head { max-width: 1240px; margin: 0 auto 30px; }
+      .page-head h1 { margin: 0 0 8px; font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -0.04em; }
+      .page-head p { margin: 0; max-width: 820px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+      .page-head b { color: var(--text); font-weight: 600; }
+      .concept { max-width: 1240px; margin: 0 auto 34px; }
+      .concept__head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+      .concept__head b { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+      .concept__head span { color: var(--dim); font-size: 12px; }
+      .badge { padding: 2px 7px; border: 1px solid rgba(167, 139, 250, 0.35); border-radius: 2px; color: #d8ccf4; font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; }
+      .window { overflow: hidden; border: 1px solid var(--line-2); border-radius: 12px; background: #090713; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55); }
+      .topbar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-bottom: 1px solid var(--line); background: rgba(8, 7, 17, 0.75); }
+      .topbar b { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.12em; color: var(--text); }
+      .topbar span { color: var(--dim); font-family: var(--mono); font-size: 9px; }
+      .topbar .grow { flex: 1; }
+      .topbar .chip { padding: 3px 8px; border: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 9px; }
+      .main { padding: 22px 24px 26px; background: var(--mesh), #080711; }
+      .lib-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+      .lib-head h2 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; letter-spacing: -0.04em; }
+      .lib-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+      .lib-head p b { color: var(--text); font-weight: 600; }
+      .tools { display: flex; gap: 8px; }
+      .search, .select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #090613; color: var(--muted); font-size: 12px; }
+      .search { width: 210px; }
+      .group { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+      .group span { color: var(--dim); }
+      .group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .grid { display: grid; gap: 18px; }
+      .grid-a { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grid-b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-c { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      /* Typography variables */
+      .type-terminal {
+        --title-font: var(--mono);
+        --title-size: 15px;
+        --title-weight: 500;
+        --meta-size: 11px;
+        --base-size: 14px;
+        --label-size: 10px;
+      }
+      .type-hybrid {
+        --title-font: var(--display);
+        --title-size: 17px;
+        --title-weight: 600;
+        --meta-size: 11.5px;
+        --base-size: 14.5px;
+        --label-size: 10.5px;
+      }
+      .type-editorial {
+        --title-font: var(--display);
+        --title-size: 19px;
+        --title-weight: 600;
+        --meta-size: 12.5px;
+        --base-size: 15.5px;
+        --label-size: 10.5px;
+      }
+
+      /* Poster cards */
+      .poster-card { min-width: 0; }
+      .poster-card button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+      .cover { position: relative; overflow: hidden; border: 1px solid var(--line-2); border-radius: 6px; background: #15102a; }
+      .cover::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(180px 130px at 26% 18%, rgba(255, 255, 255, 0.16), transparent 70%),
+          radial-gradient(160px 180px at 82% 88%, rgba(0, 0, 0, 0.38), transparent 72%),
+          repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 16px);
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      .poster-cover { aspect-ratio: 3 / 4; }
+      .cover::before {
+        content: attr(data-i);
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        color: rgba(255, 255, 255, 0.24);
+        font-family: var(--display);
+        font-size: 76px;
+        font-weight: 700;
+        letter-spacing: -0.08em;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+      }
+      .cover.red { background: linear-gradient(155deg, #a72c3c, #24070c 78%); }
+      .cover.violet { background: linear-gradient(155deg, #613d9e, #130b22 78%); }
+      .cover.teal { background: linear-gradient(155deg, #2c6b5a, #071410 78%); }
+      .cover.blue { background: linear-gradient(155deg, #35638f, #08111c 78%); }
+      .cover.green { background: linear-gradient(155deg, #5d7a35, #101506 78%); }
+      .cover.rose { background: linear-gradient(155deg, #8a3d68, #1b0913 78%); }
+      .cover.gray { border-style: dashed; border-color: rgba(255, 255, 255, 0.2); background: #17141f; filter: grayscale(1) brightness(0.55); }
+      .status { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 3px 6px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 2px; background: rgba(8, 7, 17, 0.72); color: #d8ccf4; font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em; }
+      .card.missing .status { color: #b7abc9; }
+      .poster-card h3 { margin: 9px 0 0; overflow: hidden; color: var(--text); font-family: var(--title-font); font-size: var(--title-size); font-weight: var(--title-weight); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+      .poster-card .meta { margin: 3px 0 0; color: var(--muted); font-family: var(--mono); font-size: var(--meta-size); }
+      .poster-card.missing h3 { color: var(--dim); }
+      .poster-card.missing .meta { color: var(--dim); }
+
+      /* Showcase cards */
+      .showcase-card { position: relative; overflow: hidden; border: 1px solid var(--line-2); border-radius: 8px; background: #0e0b1a; }
+      .showcase-card .cover { border: 0; border-radius: 0; }
+      .showcase-cover { aspect-ratio: 3 / 4; }
+      .showcase-card .shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(8, 7, 17, 0.05) 42%, rgba(8, 7, 17, 0.92)); pointer-events: none; }
+      .showcase-card .copy { position: absolute; left: 14px; right: 14px; bottom: 13px; z-index: 2; }
+      .showcase-card h3 { margin: 0; color: var(--text); font-family: var(--display); font-size: 18px; font-weight: 600; line-height: 1.2; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
+      .showcase-card .meta { margin: 5px 0 0; color: #cbbfdf; font-family: var(--mono); font-size: 11px; }
+      .showcase-card.missing .cover { filter: grayscale(1) brightness(0.42); border: 1px dashed var(--line-2); }
+      .showcase-card.missing h3 { color: #a99cbc; }
+      .showcase-card.missing .meta { color: #8b7ea2; }
+
+      /* Horizontal cards */
+      .horiz-card { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; padding: 11px; border: 1px solid var(--line); border-radius: 6px; background: rgba(14, 11, 26, 0.82); text-align: left; }
+      .horiz-cover { aspect-ratio: 3 / 4; }
+      .horiz-copy { min-width: 0; display: flex; flex-direction: column; padding: 3px 0; }
+      .horiz-copy h3 { margin: 0; overflow: hidden; color: var(--text); font-family: var(--display); font-size: 18px; font-weight: 600; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+      .horiz-copy .meta { margin: 6px 0 0; color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
+      .horiz-copy .desc { margin: 8px 0 0; color: var(--dim); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .horiz-copy .bottom { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; }
+      .horiz-copy .tag { padding: 3px 7px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--muted); font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; }
+      .horiz-copy .play { margin-left: auto; color: var(--accent); font-family: var(--mono); font-size: 10px; }
+      .horiz-card.missing { border-style: dashed; }
+      .horiz-card.missing .horiz-cover { filter: grayscale(1) brightness(0.45); border-style: dashed; }
+      .horiz-card.missing h3 { color: var(--dim); }
+      .horiz-card.missing .meta, .horiz-card.missing .desc { color: #6f6387; }
+      .horiz-card.missing .play { display: none; }
+
+      .note { margin: 10px 0 0; color: var(--dim); font-size: 12px; line-height: 1.55; }
+      .note b { color: var(--muted); font-weight: 600; }
+      @media (max-width: 1050px) {
+        body { padding: 20px; }
+        .grid-a { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .grid-b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-c { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>Entropy — крупнее текст и карточки</h1>
+      <p>
+        Сейчас в интерфейсе базовый текст <b>12 px</b>, названия игр <b>12 px</b>, метаданные
+        <b>8.5 px</b>, а приглушённый цвет слишком тёмный. Ниже три варианта типографики
+        и три варианта карточек. Установленные игры — сверху и светлым, отсутствующие —
+        ниже, серым и с пунктирной обложкой.
+      </p>
+    </header>
+
+    <section class="concept" id="type-terminal">
+      <div class="concept__head"><b>01 · Terminal+</b><span>моноширинные названия, плотный ритм · имя 15 / мета 11 / база 14</span></div>
+      <div class="window type-terminal">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card"><button><div class="cover poster-cover red" data-i="AV"><span class="status">ON DISK</span></div><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover teal" data-i="CW"><span class="status">ON DISK</span></div><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover violet" data-i="ND"><span class="status">ON DISK</span></div><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover blue" data-i="AG"><span class="status">ON DISK</span></div><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p></button></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="СТ"><span class="status">MISSING</span></div><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p></button></article>
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="SL"><span class="status">MISSING</span></div><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p></button></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Характер:</b> сохраняет Terminal, но перестаёт быть мелким. Моноширинные названия — самый «системный» вариант; на длинных названиях читается хуже, чем sans.</p>
+    </section>
+
+    <section class="concept" id="type-hybrid">
+      <div class="concept__head"><b>02 · Hybrid</b><span class="badge">рекомендую</span><span>названия Segoe UI, метаданные моно · имя 17 / мета 11.5 / база 14.5</span></div>
+      <div class="window type-hybrid">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card"><button><div class="cover poster-cover red" data-i="AV"><span class="status">ON DISK</span></div><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover teal" data-i="CW"><span class="status">ON DISK</span></div><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover violet" data-i="ND"><span class="status">ON DISK</span></div><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover blue" data-i="AG"><span class="status">ON DISK</span></div><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p></button></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="СТ"><span class="status">MISSING</span></div><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p></button></article>
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="SL"><span class="status">MISSING</span></div><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p></button></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Характер:</b> самый читаемый компромисс. Названия — обычный sans, поэтому длинные и кириллические имена не «плывут»; служебные подписи остаются моно.</p>
+    </section>
+
+    <section class="concept" id="type-editorial">
+      <div class="concept__head"><b>03 · Editorial</b><span>крупнее и просторнее · имя 18 / мета 12 / база 15</span></div>
+      <div class="window type-editorial">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card"><button><div class="cover poster-cover red" data-i="AV"><span class="status">ON DISK</span></div><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover teal" data-i="CW"><span class="status">ON DISK</span></div><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover violet" data-i="ND"><span class="status">ON DISK</span></div><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover blue" data-i="AG"><span class="status">ON DISK</span></div><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p></button></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="СТ"><span class="status">MISSING</span></div><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p></button></article>
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="SL"><span class="status">MISSING</span></div><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p></button></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Характер:</b> максимальная читаемость и «воздух». Заголовки почти как в редакционном каталоге; плотность ниже, на 1280×800 видно меньше игр.</p>
+    </section>
+
+    <section class="concept" id="cards-poster">
+      <div class="concept__head"><b>A · Poster grid</b><span class="badge">рекомендую</span><span>4 колонки · обложка 3:4 · подпись под карточкой</span></div>
+      <div class="window type-hybrid">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card"><button><div class="cover poster-cover red" data-i="AV"><span class="status">ON DISK</span></div><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover teal" data-i="CW"><span class="status">ON DISK</span></div><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover violet" data-i="ND"><span class="status">ON DISK</span></div><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover blue" data-i="AG"><span class="status">ON DISK</span></div><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p></button></article>
+            <article class="poster-card"><button><div class="cover poster-cover green" data-i="LG"><span class="status">ON DISK</span></div><h3>Long Game</h3><p class="meta">0 сек · никогда</p></button></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-a">
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="СТ"><span class="status">MISSING</span></div><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p></button></article>
+            <article class="poster-card missing"><button><div class="cover poster-cover gray" data-i="SL"><span class="status">MISSING</span></div><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p></button></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Почему нравится:</b> обложки — главный ориентир, название и время читаются без наведения. Хорошо работает с уже существующей сеткой 3:4 и Terminal/Iris.</p>
+    </section>
+
+    <section class="concept" id="cards-showcase">
+      <div class="concept__head"><b>B · Showcase</b><span>3 колонки · крупная обложка · название поверх нижнего градиента</span></div>
+      <div class="window type-hybrid">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-b">
+            <article class="showcase-card"><div class="cover showcase-cover red" data-i="AV"><span class="status">ON DISK</span><div class="shade"></div><div class="copy"><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p></div></div></article>
+            <article class="showcase-card"><div class="cover showcase-cover teal" data-i="CW"><span class="status">ON DISK</span><div class="shade"></div><div class="copy"><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p></div></div></article>
+            <article class="showcase-card"><div class="cover showcase-cover violet" data-i="ND"><span class="status">ON DISK</span><div class="shade"></div><div class="copy"><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p></div></div></article>
+            <article class="showcase-card"><div class="cover showcase-cover blue" data-i="AG"><span class="status">ON DISK</span><div class="shade"></div><div class="copy"><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p></div></div></article>
+            <article class="showcase-card"><div class="cover showcase-cover green" data-i="LG"><span class="status">ON DISK</span><div class="shade"></div><div class="copy"><h3>Long Game</h3><p class="meta">0 сек · никогда</p></div></div></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-b">
+            <article class="showcase-card missing"><div class="cover showcase-cover gray" data-i="СТ"><span class="status">MISSING</span><div class="shade"></div><div class="copy"><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p></div></div></article>
+            <article class="showcase-card missing"><div class="cover showcase-cover gray" data-i="SL"><span class="status">MISSING</span><div class="shade"></div><div class="copy"><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p></div></div></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Почему нравится:</b> сильнее всего похоже на витрину, обложки крупнее. Но длинные названия ложатся на градиент и требуют аккуратной обрезки; на 1280×800 видно меньше игр.</p>
+    </section>
+
+    <section class="concept" id="cards-horizontal">
+      <div class="concept__head"><b>C · Horizontal</b><span>2 колонки · обложка слева, текст справа · максимальная читаемость</span></div>
+      <div class="window type-hybrid">
+        <div class="topbar"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><span class="grow"></span><span class="chip">7 игр · 5 на диске</span></div>
+        <div class="main">
+          <div class="lib-head"><div><h2>Игры</h2><p><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="tools"><div class="search">filter --query</div><div class="select">По названию⌄</div></div></div>
+          <div class="group">Установлены <span>05</span></div>
+          <div class="grid grid-c">
+            <article class="horiz-card"><div class="cover horiz-cover red" data-i="AV"></div><div class="horiz-copy"><h3>Ashen Vale</h3><p class="meta">42,7 ч · вчера</p><p class="desc">Мрачное фэнтези о страннике, который ищет исчезнувший город.</p><div class="bottom"><span class="tag">ON DISK</span><span class="play">ИГРАТЬ →</span></div></div></article>
+            <article class="horiz-card"><div class="cover horiz-cover teal" data-i="CW"></div><div class="horiz-copy"><h3>Craft The World</h3><p class="meta">18,2 ч · 3 дня назад</p><p class="desc">Стратегия о гномах, строительстве и выживании в подземельях.</p><div class="bottom"><span class="tag">ON DISK</span><span class="play">ИГРАТЬ →</span></div></div></article>
+            <article class="horiz-card"><div class="cover horiz-cover violet" data-i="ND"></div><div class="horiz-copy"><h3>Neon Drift</h3><p class="meta">11,2 ч · 5 дней назад</p><p class="desc">Ночные гонки по неоновому городу с синтвейв-саундтреком.</p><div class="bottom"><span class="tag">ON DISK</span><span class="play">ИГРАТЬ →</span></div></div></article>
+            <article class="horiz-card"><div class="cover horiz-cover blue" data-i="AG"></div><div class="horiz-copy"><h3>Artbook Game</h3><p class="meta">0 сек · никогда</p><p class="desc">Небольшая игра с артбуком и локальными иллюстрациями.</p><div class="bottom"><span class="tag">ON DISK</span><span class="play">ИГРАТЬ →</span></div></div></article>
+            <article class="horiz-card"><div class="cover horiz-cover green" data-i="LG"></div><div class="horiz-copy"><h3>Long Game</h3><p class="meta">0 сек · никогда</p><p class="desc">Долгая кампания, к которой ещё не было ни одного запуска.</p><div class="bottom"><span class="tag">ON DISK</span><span class="play">ИГРАТЬ →</span></div></div></article>
+          </div>
+          <div class="group">Не найдены <span>02</span></div>
+          <div class="grid grid-c">
+            <article class="horiz-card missing"><div class="cover horiz-cover gray" data-i="СТ"></div><div class="horiz-copy"><h3>Стальная Тень</h3><p class="meta">18,3 ч · 21 день назад</p><p class="desc">Папка игры не найдена, статистика и страница сохранены.</p><div class="bottom"><span class="tag">MISSING</span><span class="play">ИГРАТЬ →</span></div></div></article>
+            <article class="horiz-card missing"><div class="cover horiz-cover gray" data-i="SL"></div><div class="horiz-copy"><h3>Signal Lost</h3><p class="meta">3,4 ч · месяц назад</p><p class="desc">Можно переподключить путь и вернуть игру в библиотеку.</p><div class="bottom"><span class="tag">MISSING</span><span class="play">ИГРАТЬ →</span></div></div></article>
+          </div>
+        </div>
+      </div>
+      <p class="note"><b>Почему нравится:</b> самый крупный текст и лучшая читаемость, влезает описание. Но это уже не «сетка обложек», а скорее карточки-строки; на большом экране выглядит свободнее.</p>
+    </section>
+  </body>
+</html>

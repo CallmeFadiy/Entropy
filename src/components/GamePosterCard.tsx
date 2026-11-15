@@ -1,16 +1,16 @@
-import { ChevronRight } from "lucide-react";
+import { Play } from "lucide-react";
 
 import type { GameCard as GameCardDto } from "../api/types";
 import { toAssetUrl } from "../api/client";
 import { formatDuration, formatShortDate } from "../lib/format";
 import { initials } from "../lib/initials";
 
-interface GameRowProps {
+interface GamePosterCardProps {
   game: GameCardDto;
   onOpen: () => void;
 }
 
-export function GameRow({ game, onOpen }: GameRowProps) {
+export function GamePosterCard({ game, onOpen }: GamePosterCardProps) {
   const cover = toAssetUrl(game.coverFile);
   const accent = game.accent ?? "#a78bfa";
   const missing = game.status === "missing";
@@ -18,19 +18,19 @@ export function GameRow({ game, onOpen }: GameRowProps) {
   return (
     <button
       type="button"
-      className={`game-row${missing ? " is-missing" : ""}`}
-      data-testid="game-row"
+      className={`game-tile${missing ? " is-missing" : ""}`}
+      data-testid="game-card"
       data-status={game.status}
       onClick={onOpen}
     >
       <span
-        className="game-row__thumb"
+        className="game-tile__cover"
         data-initials={initials(game.title)}
         data-cover={cover ? "image" : "placeholder"}
         style={
           cover
             ? {
-                backgroundImage: `linear-gradient(180deg, rgba(5,4,12,.05), rgba(5,4,12,.55)), url("${cover}")`,
+                backgroundImage: `linear-gradient(180deg, rgba(5,4,12,.04), rgba(5,4,12,.46)), url("${cover}")`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }
@@ -38,17 +38,20 @@ export function GameRow({ game, onOpen }: GameRowProps) {
                 backgroundImage: `linear-gradient(150deg, ${accent}66, #120d20 78%)`,
               }
         }
-      />
-      <span className="game-row__main">
-        <span className="game-row__title">{game.title}</span>
-        <span className="game-row__meta">
-          {formatDuration(game.totalSec)} · {formatShortDate(game.lastPlayed)}
+      >
+        <span className={`game-tile__badge${missing ? " is-missing" : ""}`}>
+          {missing ? "MISSING" : "ON DISK"}
         </span>
+        {missing ? null : (
+          <span className="game-tile__play" aria-hidden="true">
+            <Play size={14} fill="currentColor" />
+          </span>
+        )}
       </span>
-      <span className={`game-row__tag${missing ? " is-missing" : ""}`}>
-        {missing ? "MISSING" : "ON DISK"}
+      <span className="game-tile__title">{game.title}</span>
+      <span className="game-tile__meta">
+        {formatDuration(game.totalSec)} · {formatShortDate(game.lastPlayed)}
       </span>
-      <ChevronRight className="game-row__chevron" size={14} />
     </button>
   );
 }

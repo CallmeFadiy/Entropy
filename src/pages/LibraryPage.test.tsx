@@ -62,22 +62,22 @@ describe("LibraryPage", () => {
 
   it("puts installed games before missing games", async () => {
     renderPage();
-    const rows = await screen.findAllByTestId("game-row");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Ashen Vale");
-    expect(rows[0]).toHaveAttribute("data-status", "installed");
-    expect(rows[1]).toHaveTextContent("Стальная Тень");
-    expect(rows[1]).toHaveAttribute("data-status", "missing");
+    const cards = await screen.findAllByTestId("game-card");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent("Ashen Vale");
+    expect(cards[0]).toHaveAttribute("data-status", "installed");
+    expect(cards[1]).toHaveTextContent("Стальная Тень");
+    expect(cards[1]).toHaveAttribute("data-status", "missing");
     expect(screen.getByText("Установлены")).toBeInTheDocument();
     expect(screen.getByText("Не найдены")).toBeInTheDocument();
   });
 
   it("searches both groups by a Cyrillic query", async () => {
     renderPage();
-    await screen.findAllByTestId("game-row");
+    await screen.findAllByTestId("game-card");
     await userEvent.type(screen.getByLabelText("Поиск по библиотеке"), "тень");
-    const rows = screen.getAllByTestId("game-row");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveTextContent("Стальная Тень");
+    const cards = screen.getAllByTestId("game-card");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toHaveTextContent("Стальная Тень");
   });
 });
