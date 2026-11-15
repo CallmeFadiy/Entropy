@@ -33,6 +33,7 @@ data class UiState(
     val search: String = "",
     val sort: SortOrder = SortOrder.TITLE,
     val hasUsageAccess: Boolean = false,
+    val showHidden: Boolean = false,
     val message: String? = null,
 )
 
@@ -48,6 +49,7 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
                 Screen.ONBOARDING
             },
             loading = prefs.getBoolean("onboarded", false),
+            showHidden = prefs.getBoolean("show_hidden", false),
         ),
     )
     val state: StateFlow<UiState> = _state
@@ -172,6 +174,28 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
 
     fun setSort(order: SortOrder) {
         _state.update { it.copy(sort = order) }
+    }
+
+    fun setShowHidden(value: Boolean) {
+        prefs.edit().putBoolean("show_hidden", value).apply()
+        _state.update { it.copy(showHidden = value) }
+    }
+
+    fun setGameHidden(packageName: String, hidden: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.setHidden(packageName, hidden) }
+            if (hidden) {
+                _state.update {
+                    it.copy(
+                        message = "Игра скрыта. Включите «Показать скрытые игры» в настройках, чтобы вернуть её.",
+                    )
+                }
+                back()
+            } else {
+                _state.update { it.copy(message = "Игра снова в библиотеке") }
+            }
+            refresh()
+        }
     }
 
     fun openPermission() {

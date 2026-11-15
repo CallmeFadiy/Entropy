@@ -10,6 +10,7 @@ class GameSortTest {
         total: Long = 0,
         last: Long? = null,
         added: Long = 1,
+        hidden: Boolean = false,
     ) = GameRecord(
         packageName = "pkg.$name",
         title = name,
@@ -20,6 +21,7 @@ class GameSortTest {
         sessionCount = 0,
         lastPlayed = last,
         addedAt = added,
+        hidden = hidden,
     )
 
     @Test
@@ -41,5 +43,26 @@ class GameSortTest {
     fun sortsNeverPlayedLast() {
         val games = listOf(game("a", last = null), game("b", last = 1_000))
         assertEquals("b", sortGames(games, SortOrder.LAST_PLAYED).first().title)
+    }
+
+    @Test
+    fun hidesHiddenGamesFromTheMainGroups() {
+        val games = listOf(game("visible"), game("secret", hidden = true))
+        val groups = groupLibrary(games, showHidden = false, order = SortOrder.TITLE)
+        assertEquals(listOf("visible"), groups.installed.map { it.title })
+        assertEquals(emptyList<String>(), groups.hidden.map { it.title })
+    }
+
+    @Test
+    fun putsHiddenGamesInTheirOwnGroupWhenEnabled() {
+        val games = listOf(
+            game("visible"),
+            game("secret", hidden = true),
+            game("lost", installed = false, hidden = true),
+        )
+        val groups = groupLibrary(games, showHidden = true, order = SortOrder.TITLE)
+        assertEquals(listOf("visible"), groups.installed.map { it.title })
+        assertEquals(emptyList<String>(), groups.missing.map { it.title })
+        assertEquals(listOf("lost", "secret"), groups.hidden.map { it.title })
     }
 }

@@ -245,8 +245,12 @@ fun GameCover(
         Box(modifier = Modifier.align(Alignment.TopStart).padding(7.dp)) {
             if (showTag) {
                 Tag(
-                    if (game.installed) "НА ТЕЛЕФОНЕ" else "НЕ НАЙДЕНА",
-                    missing = !game.installed,
+                    when {
+                        game.hidden -> "СКРЫТА"
+                        game.installed -> "НА ТЕЛЕФОНЕ"
+                        else -> "НЕ НАЙДЕНА"
+                    },
+                    missing = !game.installed && !game.hidden,
                 )
             }
         }

@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class EntropyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "entropy.db", null, 1) {
+    SQLiteOpenHelper(context, "entropy.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -20,7 +20,8 @@ class EntropyDatabase(context: Context) :
                 session_count INTEGER NOT NULL DEFAULT 0,
                 last_played INTEGER,
                 added_at INTEGER NOT NULL,
-                last_seen INTEGER NOT NULL
+                last_seen INTEGER NOT NULL,
+                hidden INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent(),
         )
@@ -42,8 +43,8 @@ class EntropyDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS sessions")
-        db.execSQL("DROP TABLE IF EXISTS games")
-        onCreate(db)
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE games ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+        }
     }
 }

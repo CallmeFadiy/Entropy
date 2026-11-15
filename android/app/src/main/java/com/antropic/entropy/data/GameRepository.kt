@@ -95,7 +95,7 @@ class GameRepository(private val context: Context) {
             "games",
             arrayOf(
                 "package_name", "title", "version", "installed", "icon_path",
-                "total_sec", "session_count", "last_played", "added_at",
+                "total_sec", "session_count", "last_played", "added_at", "hidden",
             ),
             null,
             null,
@@ -114,6 +114,7 @@ class GameRepository(private val context: Context) {
                     sessionCount = cursor.getInt(6),
                     lastPlayed = if (cursor.isNull(7)) null else cursor.getLong(7),
                     addedAt = cursor.getLong(8),
+                    hidden = cursor.getInt(9) == 1,
                 )
             }
         }
@@ -123,6 +124,19 @@ class GameRepository(private val context: Context) {
     @Synchronized
     fun game(packageName: String): GameRecord? =
         games().firstOrNull { it.packageName == packageName }
+
+    @Synchronized
+    fun setHidden(packageName: String, hidden: Boolean) {
+        val values = ContentValues().apply {
+            put("hidden", if (hidden) 1 else 0)
+        }
+        database.writableDatabase.update(
+            "games",
+            values,
+            "package_name = ?",
+            arrayOf(packageName),
+        )
+    }
 
     @Synchronized
     fun sessions(packageName: String, limit: Int = 10): List<SessionRecord> {

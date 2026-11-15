@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,7 +39,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -69,7 +73,7 @@ import com.antropic.entropy.data.GameRecord
 import com.antropic.entropy.data.SessionRecord
 import com.antropic.entropy.data.SortOrder
 import com.antropic.entropy.data.StatsSummary
-import com.antropic.entropy.data.sortGames
+import com.antropic.entropy.data.groupLibrary
 
 @Composable
 fun EntropyApp(vm: EntropyViewModel) {
@@ -231,13 +235,22 @@ private fun SearchBar(placeholder: String = "Поиск по библиотек�
 @Composable
 private fun LibraryScreen(state: UiState, vm: EntropyViewModel) {
     var sortOpen by remember { mutableStateOf(false) }
-    val installed = sortGames(state.games.filter { it.installed }, state.sort)
-    val missing = sortGames(state.games.filterNot { it.installed }, state.sort)
+    val groups = groupLibrary(state.games, state.showHidden, state.sort)
+    val installed = groups.installed
+    val missing = groups.missing
+    val hidden = groups.hidden
+    val hiddenCount = state.games.count { it.hidden }
+    val allHidden = hiddenCount > 0 && hiddenCount == state.games.size
 
     Column(Modifier.fillMaxSize()) {
         MainHeader(
             title = "Библиотека",
-            subtitle = "${installed.size} установлено · ${missing.size} не найдено",
+            subtitle = buildString {
+                append("${installed.size} установлено · ${missing.size} не найдено")
+                if (state.showHidden && hidden.isNotEmpty()) {
+                    append(" · ${hidden.size} скрыто")
+                }
+            },
             onSearch = vm::openSearch,
             onSort = { sortOpen = true },
         )
@@ -246,13 +259,24 @@ private fun LibraryScreen(state: UiState, vm: EntropyViewModel) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = IrisAccent, strokeWidth = 2.dp)
             }
-        } else if (installed.isEmpty() && missing.isEmpty()) {
+        } else if (installed.isEmpty() && missing.isEmpty() && hidden.isEmpty()) {
             EmptyState(
-                glyph = "＋",
-                title = "Игр не найдено",
-                text = "Entropy не нашла установленных игр. Проверьте, что игры установлены, и запустите поиск ещё раз.",
+                glyph = if (allHidden) "◌" else "＋",
+                title = if (allHidden) "Все игры скрыты" else "Игр не найдено",
+                text = if (allHidden) {
+                    "Скрытые игры не показываются. Включите «Показать скрытые игры» в настройках, чтобы увидеть их."
+                } else {
+                    "Entropy не нашла установленных игр. Проверьте, что игры установлены, и запустите поиск ещё раз."
+                },
                 action = {
-                    GradientButton("Найти игры", onClick = vm::rescan)
+                    if (allHidden) {
+                        GradientButton(
+                            "Открыть настройки",
+                            onClick = { vm.setTab(Tab.SETTINGS) },
+                        )
+                    } else {
+                        GradientButton("Найти игры", onClick = vm::rescan)
+                    }
                 },
             )
         } else {
@@ -281,6 +305,14 @@ private fun LibraryScreen(state: UiState, vm: EntropyViewModel) {
                         GroupHeader("Не найдены", missing.size)
                     }
                     items(missing, key = { it.packageName }) { game ->
+                        GameCard(game, onClick = { vm.openGame(game.packageName) })
+                    }
+                }
+                if (hidden.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        GroupHeader("Скрытые", hidden.size)
+                    }
+                    items(hidden, key = { it.packageName }) { game ->
                         GameCard(game, onClick = { vm.openGame(game.packageName) })
                     }
                 }
@@ -328,7 +360,8 @@ private fun GroupHeader(label: String, count: Int) {
 private fun SearchScreen(state: UiState, vm: EntropyViewModel) {
     val query = state.search.trim()
     val results = state.games.filter {
-        query.isEmpty() || it.title.contains(query, ignoreCase = true)
+        (state.showHidden || !it.hidden) &&
+            (query.isEmpty() || it.title.contains(query, ignoreCase = true))
     }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -379,17 +412,20 @@ private fun SearchScreen(state: UiState, vm: EntropyViewModel) {
                     Column(Modifier.weight(1f).padding(start = 11.dp)) {
                         Text(
                             game.title,
-                            color = if (game.installed) IrisText else IrisMissing,
+                            color = if (game.installed && !game.hidden) IrisText else IrisMissing,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            if (game.installed) {
-                                "УСТАНОВЛЕНА · ${formatDuration(game.totalSec)}"
-                            } else {
-                                "НЕ НАЙДЕНА · ${formatDuration(game.totalSec)}"
+                            when {
+                                game.hidden ->
+                                    "СКРЫТА · ${formatDuration(game.totalSec)}"
+                                game.installed ->
+                                    "УСТАНОВЛЕНА · ${formatDuration(game.totalSec)}"
+                                else ->
+                                    "НЕ НАЙДЕНА · ${formatDuration(game.totalSec)}"
                             },
                             color = IrisDim,
                             fontFamily = FontFamily.Monospace,
@@ -586,6 +622,17 @@ private fun SettingsScreen(state: UiState, vm: EntropyViewModel) {
                 "Установлено игр",
                 "${state.games.count { it.installed }} из ${state.games.size}",
             ) {}
+            SettingToggleRow(
+                glyph = "◌",
+                title = "Показать скрытые игры",
+                subtitle = if (state.showHidden) {
+                    "категория «Скрытые» в библиотеке"
+                } else {
+                    "скрытые игры не показываются"
+                },
+                checked = state.showHidden,
+                onCheckedChange = vm::setShowHidden,
+            )
             SectionTitle("Статистика", Modifier.padding(top = 16.dp))
             SettingRow(
                 "◷",
@@ -643,8 +690,60 @@ private fun SettingRow(
 }
 
 @Composable
+private fun SettingToggleRow(
+    glyph: String,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Panel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clickable { onCheckedChange(!checked) },
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(33.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .border(1.dp, IrisLine, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(glyph, color = IrisAccent, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(title, color = IrisText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    subtitle,
+                    color = IrisDim,
+                    fontSize = 9.5.sp,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = IrisBg,
+                    checkedTrackColor = IrisAccent,
+                    uncheckedThumbColor = IrisMuted,
+                    uncheckedTrackColor = IrisPanel2,
+                    uncheckedBorderColor = IrisLine2,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
 private fun GameDetailScreen(state: UiState, vm: EntropyViewModel) {
     val game = state.selected ?: return
+    var confirmHide by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 10.dp),
@@ -682,8 +781,16 @@ private fun GameDetailScreen(state: UiState, vm: EntropyViewModel) {
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    if (game.installed) "● НА ТЕЛЕФОНЕ" else "● НЕ НАЙДЕНА",
-                    color = if (game.installed) IrisOk else IrisMissing,
+                    when {
+                        game.hidden -> "● СКРЫТА"
+                        game.installed -> "● НА ТЕЛЕФОНЕ"
+                        else -> "● НЕ НАЙДЕНА"
+                    },
+                    color = when {
+                        game.hidden -> IrisAccent
+                        game.installed -> IrisOk
+                        else -> IrisMissing
+                    },
                     fontFamily = FontFamily.Monospace,
                     fontSize = 8.sp,
                     modifier = Modifier.padding(top = 7.dp),
@@ -712,6 +819,7 @@ private fun GameDetailScreen(state: UiState, vm: EntropyViewModel) {
                 modifier = Modifier.padding(top = 7.dp),
             )
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (game.hidden) Tag("СКРЫТА")
                 Tag("ANDROID")
                 Tag("ЛОКАЛЬНО")
             }
@@ -743,7 +851,48 @@ private fun GameDetailScreen(state: UiState, vm: EntropyViewModel) {
                 enabled = game.installed,
                 onClick = { vm.openAppSettings(game.packageName) },
             )
+            Spacer(Modifier.height(7.dp))
+            GhostButton(
+                if (game.hidden) "Показать в библиотеке" else "Скрыть из библиотеки",
+                onClick = {
+                    if (game.hidden) {
+                        vm.setGameHidden(game.packageName, false)
+                    } else {
+                        confirmHide = true
+                    }
+                },
+            )
         }
+    }
+
+    if (confirmHide) {
+        AlertDialog(
+            onDismissRequest = { confirmHide = false },
+            title = { Text("Скрыть игру из библиотеки?") },
+            text = {
+                Text(
+                    "Игра исчезнет из основной библиотеки, но останется в базе со статистикой. Вернуть её можно в настройках: «Показать скрытые игры».",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmHide = false
+                        vm.setGameHidden(game.packageName, true)
+                    },
+                ) {
+                    Text("Скрыть", color = IrisPink)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmHide = false }) {
+                    Text("Отмена", color = IrisMuted)
+                }
+            },
+            containerColor = IrisPanel,
+            titleContentColor = IrisText,
+            textContentColor = IrisMuted,
+        )
     }
 }
 
