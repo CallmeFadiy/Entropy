@@ -54,6 +54,44 @@ fn show_fatal(message: &str) {
     eprintln!("{message}");
 }
 
+#[cfg(windows)]
+fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    };
+
+    let Ok(hwnd) = window.hwnd() else {
+        return;
+    };
+    let raw = hwnd.0;
+    let dark: i32 = 1;
+    let caption: u32 = 0x0016_110f;
+    let text: u32 = 0x00f2_eeec;
+    unsafe {
+        DwmSetWindowAttribute(
+            raw,
+            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            &dark as *const _ as *const core::ffi::c_void,
+            4,
+        );
+        DwmSetWindowAttribute(
+            raw,
+            DWMWA_CAPTION_COLOR as u32,
+            &caption as *const _ as *const core::ffi::c_void,
+            4,
+        );
+        DwmSetWindowAttribute(
+            raw,
+            DWMWA_TEXT_COLOR as u32,
+            &text as *const _ as *const core::ffi::c_void,
+            4,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_dark_titlebar(_window: &tauri::WebviewWindow) {}
+
 fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
     let data_dir = paths::ensure_data_dir()?;
     init_logging(&data_dir);
@@ -95,6 +133,9 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
                 scan_cancel: Arc::new(AtomicBool::new(false)),
                 _ui_mutex: ui_mutex,
             });
+            if let Some(window) = app.get_webview_window("main") {
+                apply_dark_titlebar(&window);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

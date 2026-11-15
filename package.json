@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "build:tracker": "powershell -ExecutionPolicy Bypass -File scripts/build-tracker.ps1 -Release",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
