@@ -97,8 +97,18 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
     init_logging(&data_dir);
 
     let db_path = data_dir.join("library.db");
-    let mut conn = db::open(&db_path)?;
-    db::migrate(&mut conn)?;
+    let mut conn = db::open(&db_path).map_err(|err| {
+        std::io::Error::other(format!(
+            "Не удалось открыть библиотеку {}: {err}",
+            db_path.display()
+        ))
+    })?;
+    db::migrate(&mut conn).map_err(|err| {
+        std::io::Error::other(format!(
+            "Не удалось обновить библиотеку {}: {err}",
+            db_path.display()
+        ))
+    })?;
     if let Err(err) = db::reconcile_sessions(&conn, Utc::now()) {
         tracing::warn!(error = %err, "session reconciliation failed");
     }
