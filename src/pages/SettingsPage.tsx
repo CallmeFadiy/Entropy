@@ -41,9 +41,11 @@ export function SettingsPage() {
     try {
       setSettings(await api.setSettings(patch));
       setError(null);
+      return true;
     } catch (err) {
       setError(errorMessage(err));
       push("error", errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -175,9 +177,12 @@ export function SettingsPage() {
               type="checkbox"
               aria-label="Скачивать обложки из Steam"
               checked={settings.downloadCovers === true}
-              onChange={(event) =>
-                void save({ downloadCovers: event.target.checked })
-              }
+              onChange={(event) => {
+                const value = event.target.checked;
+                void save({ downloadCovers: value }).then((saved) => {
+                  if (saved && value) void refreshCovers();
+                });
+              }}
             />
             <span />
           </label>
