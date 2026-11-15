@@ -102,15 +102,6 @@ export function GamePage() {
     setEditOpen(true);
   }
 
-  async function toggleFavorite() {
-    try {
-      await api.toggleFavorite(game.id);
-      await reload();
-    } catch (err) {
-      push("error", errorMessage(err));
-    }
-  }
-
   async function saveEdit() {
     setBusy(true);
     try {
@@ -217,13 +208,6 @@ export function GamePage() {
             </div>
             <div className="hero__title-row">
               <h1 className="hero__title">{game.title}</h1>
-              <button
-                className={`hero__favorite${game.favorite ? " is-active" : ""}`}
-                aria-label={game.favorite ? "Убрать из избранного" : "В избранное"}
-                onClick={() => void toggleFavorite()}
-              >
-                {game.favorite ? "★" : "☆"}
-              </button>
             </div>
             <div className="chips">
               {game.tags.slice(0, 3).map((tag) => (

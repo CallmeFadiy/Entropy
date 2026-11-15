@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameCard } from "../api/types";
-import { filterGames, searchGames, sortGames } from "./library";
-
-const collator = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
-
-export type Filter = "all" | "installed" | "missing" | "favorites";
-export type Sort = "title" | "lastPlayed" | "totalSec" | "added";
+import { groupGames, searchGames, sortGames } from "./library";
 
 function card(title: string, status: GameCard["status"], totalSec: number): GameCard {
   return {
@@ -19,7 +14,6 @@ function card(title: string, status: GameCard["status"], totalSec: number): Game
     lastPlayed: null,
     addedAt: "2026-01-01T00:00:00Z",
     status,
-    favorite: false,
   };
 }
 
@@ -29,18 +23,20 @@ const games: GameCard[] = [
   card("Neon Drift", "installed", 40_320),
 ];
 
-describe("library filters", () => {
-  it("filters missing games", () => {
-    expect(filterGames(games, "missing").map((game) => game.title)).toEqual([
-      "Стальная Тень",
+describe("library grouping", () => {
+  it("puts installed games before missing games", () => {
+    const grouped = groupGames(games, "title");
+    expect(grouped.installed.map((game) => game.title)).toEqual([
+      "Ashen Vale",
+      "Neon Drift",
     ]);
+    expect(grouped.missing.map((game) => game.title)).toEqual(["Стальная Тень"]);
   });
 
-  it("filters favorites", () => {
-    const favorite = { ...games[0], favorite: true };
-    expect(
-      filterGames([favorite, games[1]], "favorites").map((game) => game.title),
-    ).toEqual(["Стальная Тень"]);
+  it("keeps needsChoice in the installed group", () => {
+    const grouped = groupGames([card("Anomaly", "needsChoice", 0)], "title");
+    expect(grouped.installed).toHaveLength(1);
+    expect(grouped.missing).toHaveLength(0);
   });
 
   it("searches Cyrillic case-insensitively", () => {

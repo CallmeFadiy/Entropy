@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api/client";
 import type { Settings } from "./api/types";
 import { AppShell } from "./components/AppShell";
+import { BrandMark } from "./components/BrandMark";
 import { useToasts } from "./hooks/useToasts";
 import { errorMessage } from "./lib/errors";
 import { GamePage } from "./pages/GamePage";
@@ -30,6 +31,9 @@ export default function App() {
         if (!alive) return;
         setSettings(loaded);
         await api.uiReady();
+        if (loaded.rootPath) {
+          void api.scanLibrary().catch(() => undefined);
+        }
         if (route.error) {
           push("error", "Не удалось запустить игру. Проверьте путь к exe.");
         }
@@ -59,7 +63,7 @@ export default function App() {
   if (loading) {
     return (
       <main className="splash">
-        <div className="brand__mark">A</div>
+        <BrandMark />
         <span>Загружаю библиотеку…</span>
       </main>
     );

@@ -38,7 +38,7 @@ fn show_fatal(message: &str) {
     }
 
     let text = wide(message);
-    let title = wide("Antropic Launcher");
+    let title = wide("Entropy");
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),
@@ -93,7 +93,10 @@ fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
 fn apply_dark_titlebar(_window: &tauri::WebviewWindow) {}
 
 fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
-    let data_dir = paths::ensure_data_dir()?;
+    let paths::DataDir {
+        path: data_dir,
+        migrated_from,
+    } = paths::ensure_data_dir()?;
     init_logging(&data_dir);
 
     let db_path = data_dir.join("library.db");
@@ -109,6 +112,11 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             db_path.display()
         ))
     })?;
+    if let Some(old) = migrated_from {
+        if let Err(err) = db::rewrite_cover_prefix(&conn, &old, &data_dir) {
+            tracing::warn!(error = %err, "cover path migration failed");
+        }
+    }
     if let Err(err) = db::reconcile_sessions(&conn, Utc::now()) {
         tracing::warn!(error = %err, "session reconciliation failed");
     }
@@ -162,7 +170,6 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::get_game,
             commands::update_game,
             commands::set_game_cover,
-            commands::toggle_favorite,
             commands::choose_exe,
             commands::relink_game,
             commands::delete_game,
@@ -170,7 +177,6 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::set_settings,
             commands::get_stats,
             commands::scan_library,
-            commands::cancel_scan,
             commands::refresh_install_size,
             commands::launch_untracked,
             commands::make_backup,

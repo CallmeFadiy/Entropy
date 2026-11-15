@@ -11,7 +11,6 @@ export interface GameCard {
   lastPlayed: string | null;
   addedAt: string;
   status: InstallationStatus;
-  favorite: boolean;
 }
 
 export interface GameDto {
@@ -25,7 +24,6 @@ export interface GameDto {
   coverFile: string | null;
   backdropFile: string | null;
   accent: string | null;
-  favorite: boolean;
   manualFields: string[];
 }
 

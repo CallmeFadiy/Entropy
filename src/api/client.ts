@@ -29,7 +29,6 @@ const realApi = {
     invoke<GamePage>("update_game", { id, patch }),
   setGameCover: (id: string, path: string) =>
     invoke<GamePage>("set_game_cover", { id, path }),
-  toggleFavorite: (id: string) => invoke<boolean>("toggle_favorite", { id }),
   chooseExe: (id: string, path: string) =>
     invoke<GamePage>("choose_exe", { id, path }),
   relinkGame: (id: string, exe: string) =>
@@ -38,7 +37,6 @@ const realApi = {
   getStats: (periodDays: number | null) =>
     invoke<StatsPage>("get_stats", { periodDays }),
   scanLibrary: () => invoke<void>("scan_library"),
-  cancelScan: () => invoke<void>("cancel_scan"),
   launchGame: (id: string) =>
     invoke<LaunchResult>("launch_game", { gameId: id }),
   launchUntracked: (id: string) => invoke<void>("launch_untracked", { id }),

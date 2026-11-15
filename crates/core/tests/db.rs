@@ -156,3 +156,30 @@ fn reconcile_closes_stale_sessions() {
     let untouched = get_session(&conn, "s3").unwrap().unwrap();
     assert_eq!(untouched.status, SessionStatus::Running);
 }
+
+#[test]
+fn rewrites_cover_paths_after_data_dir_migration() {
+    let mut conn = open_in_memory().unwrap();
+    migrate(&mut conn).unwrap();
+    let mut game = test_game("g1");
+    game.cover_path = Some(r"C:\Old\covers\g1\cover.webp".into());
+    game.backdrop_path = Some(r"C:\Old\covers\g1\backdrop.webp".into());
+    insert_game(&conn, &game).unwrap();
+
+    let changed = rewrite_cover_prefix(
+        &conn,
+        std::path::Path::new(r"C:\Old"),
+        std::path::Path::new(r"C:\New"),
+    )
+    .unwrap();
+    assert_eq!(changed, 1);
+    let updated = get_game(&conn, "g1").unwrap().unwrap();
+    assert_eq!(
+        updated.cover_path.as_deref(),
+        Some(r"C:\New\covers\g1\cover.webp")
+    );
+    assert_eq!(
+        updated.backdrop_path.as_deref(),
+        Some(r"C:\New\covers\g1\backdrop.webp")
+    );
+}

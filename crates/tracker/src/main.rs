@@ -172,7 +172,7 @@ fn init_logging() {
     let root = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("AntropicLauncher")
+        .join("Entropy")
         .join("logs");
     let _ = std::fs::create_dir_all(&root);
     let appender = tracing_appender::rolling::daily(root, "tracker.log");

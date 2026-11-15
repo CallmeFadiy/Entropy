@@ -1,8 +1,8 @@
 use antropic_core::db;
 use antropic_core::models::{Game, Installation, InstallationStatus, Session, SessionStatus};
 use antropic_launcher_lib::library::{
-    choose_exe, delete_game, get_game_page, list_games, relink_game, set_game_cover,
-    toggle_favorite, update_game, UpdateGameDto,
+    choose_exe, delete_game, get_game_page, list_games, relink_game, set_game_cover, update_game,
+    UpdateGameDto,
 };
 use chrono::{Duration, Utc};
 use rusqlite::Connection;
@@ -298,16 +298,6 @@ fn delete_game_removes_sessions() {
         .query_row("SELECT COUNT(*) FROM sessions", [], |row| row.get(0))
         .unwrap();
     assert_eq!(sessions, 0);
-}
-
-#[test]
-fn toggles_favorite() {
-    let mut conn = db::open_in_memory().unwrap();
-    db::migrate(&mut conn).unwrap();
-    seed(&conn);
-
-    assert!(toggle_favorite(&conn, "g1").unwrap());
-    assert!(!toggle_favorite(&conn, "g1").unwrap());
 }
 
 #[test]

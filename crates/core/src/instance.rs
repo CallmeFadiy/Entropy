@@ -5,7 +5,7 @@ mod windows_impl {
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
     use windows_sys::Win32::System::Threading::{CreateMutexW, OpenMutexW};
 
-    pub const UI_MUTEX_NAME: &str = "Local\\AntropicLauncher.UiMutex";
+    pub const UI_MUTEX_NAME: &str = "Local\\Entropy.UiMutex";
 
     pub struct UiMutex(HANDLE);
 

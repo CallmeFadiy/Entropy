@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entropy Terminal — цветовые варианты</title>
+    <style>
+      :root { color-scheme: dark; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #050607; color: #e9eef0; }
+      body { padding: 36px; }
+      .page-head { max-width: 1240px; margin: 0 auto 28px; }
+      .page-head h1 { margin: 0 0 7px; font-size: 28px; font-weight: 650; letter-spacing: -.04em; }
+      .page-head p { margin: 0; color: #858d90; font-size: 12px; line-height: 1.6; }
+      .concept { max-width: 1240px; margin: 0 auto 44px; }
+      .concept__head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+      .concept__head b { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+      .concept__head span { color: #676f72; font-size: 11px; }
+      .swatches { display: flex; gap: 5px; margin-left: auto; }
+      .swatches i { width: 26px; height: 10px; border-radius: 99px; display: block; }
+      .window { width: 1180px; max-width: 100%; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; overflow: hidden; background: var(--bg); box-shadow: 0 22px 60px rgba(0,0,0,.55); }
+      .titlebar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 13px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 9.5px; }
+      .titlebar .d { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+      .titlebar .grow { flex: 1; }
+      .titlebar .win { letter-spacing: 4px; opacity: .65; }
+      .app { display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 620px; background: var(--bg); }
+      .side { padding: 18px 12px 12px; border-right: 1px solid var(--line); background: linear-gradient(180deg, var(--panel), var(--bg)); }
+      .brand { display: flex; align-items: center; gap: 9px; padding: 0 4px 22px; }
+      .brand svg { width: 34px; height: 34px; }
+      .brand b { display: block; font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; letter-spacing: .1em; color: var(--text); }
+      .brand span { display: block; margin-top: 2px; color: var(--muted); font-size: 7.5px; letter-spacing: .18em; }
+      .nav { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9.5px; }
+      .nav a { display: flex; gap: 8px; padding: 8px 7px; color: var(--muted); text-decoration: none; }
+      .nav a.active { color: var(--text); background: var(--nav-active); box-shadow: inset 2px 0 0 var(--accent); }
+      .nav em { color: var(--dim); font-style: normal; }
+      .side .foot { margin-top: 390px; color: var(--dim); font-family: "Cascadia Mono", monospace; font-size: 7.5px; line-height: 1.7; overflow-wrap: anywhere; }
+      .main { padding: 16px 20px 20px; position: relative; isolation: isolate; }
+      .main::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mesh); opacity: .55; }
+      .status { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 8.5px; letter-spacing: .08em; }
+      .status b { color: var(--text); font-weight: 500; }
+      .status .grow { flex: 1; }
+      .search { width: 200px; padding: 6px 8px; border: 1px solid var(--line); background: var(--search-bg); color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 8.5px; border-radius: 3px; }
+      .title { display: flex; align-items: baseline; gap: 12px; margin: 15px 0 10px; }
+      .title h2 { margin: 0; font-family: "Cascadia Mono", Consolas, monospace; font-size: 23px; font-weight: 500; letter-spacing: -.04em; background: var(--text-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .title span { color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 8.5px; }
+      .section { margin-top: 12px; color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 8px; letter-spacing: .12em; }
+      .section span { color: var(--dim); }
+      .list { margin-top: 5px; border-top: 1px solid var(--line); }
+      .row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 100px 74px 10px; gap: 11px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--line); position: relative; }
+      .row.selected { background: var(--selected); }
+      .row.selected::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+      .thumb { width: 28px; height: 38px; border: 1px solid var(--thumb-line); background: var(--thumb); position: relative; }
+      .thumb::before { content: attr(data-i); position: absolute; left: 2px; bottom: 0; color: var(--thumb-ink); font-size: 11px; }
+      .thumb.red { background: linear-gradient(150deg, var(--cover-a), #1b0708); }
+      .thumb.violet { background: linear-gradient(150deg, var(--cover-b), #120b20); }
+      .thumb.green { background: linear-gradient(150deg, var(--cover-c), #07120d); }
+      .thumb.gray { filter: grayscale(1) brightness(.48); border-style: dashed; }
+      .name { overflow: hidden; color: var(--text); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+      .row.missing .name { color: var(--missing); }
+      .meta { color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 8px; }
+      .tag { justify-self: end; padding: 2px 5px; border: 1px solid var(--tag-line); color: var(--tag-ink); font-family: "Cascadia Mono", monospace; font-size: 6.8px; letter-spacing: .08em; border-radius: 2px; }
+      .row.missing .tag { border-color: var(--line); color: var(--dim); }
+      .arrow { color: var(--dim); font-size: 9px; }
+      .detail { display: grid; grid-template-columns: 78px minmax(0, 1fr) 132px; gap: 13px; margin-top: 15px; padding: 12px; border: 1px solid var(--detail-line); background: var(--detail-bg); position: relative; border-radius: 3px; }
+      .detail::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: 3px; background: var(--border-gradient); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: .8; }
+      .detail .big { width: 78px; aspect-ratio: 3/4; background: linear-gradient(150deg, var(--cover-a), #220708); border: 1px solid rgba(255,255,255,.14); }
+      .detail h3 { margin: 0 0 4px; color: var(--text); font-family: "Cascadia Mono", monospace; font-size: 16px; font-weight: 500; }
+      .detail p { margin: 0; color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 7.8px; line-height: 1.6; }
+      .tags { display: flex; gap: 4px; margin-top: 8px; }
+      .tags span { padding: 2px 5px; border: 1px solid var(--tag-line); color: var(--tag-ink); font-family: "Cascadia Mono", monospace; font-size: 6.5px; border-radius: 2px; }
+      .stats { display: grid; gap: 7px; align-content: start; color: var(--muted); font-family: "Cascadia Mono", monospace; font-size: 7.5px; }
+      .stats b { display: block; color: var(--text); font-size: 17px; font-weight: 500; }
+      .play { margin-top: 3px; padding: 7px 10px; background: var(--play); color: var(--play-ink); font-family: "Cascadia Mono", monospace; font-size: 8px; font-weight: 700; text-align: center; border-radius: 2px; }
+      .palette-note { margin-top: 9px; color: #626a6d; font-size: 10px; }
+
+      .aurora {
+        --bg: #070a12; --panel: #0a101c; --text: #e8f7ff; --muted: #6f8ba3; --dim: #40566b;
+        --line: rgba(120, 220, 255, .13); --accent: #5fffe0; --nav-active: rgba(95, 255, 224, .07);
+        --mesh: radial-gradient(420px 280px at 15% 0%, rgba(95,255,224,.14), transparent 65%), radial-gradient(520px 340px at 88% 8%, rgba(124,140,255,.2), transparent 65%), radial-gradient(600px 400px at 55% 100%, rgba(255,106,213,.1), transparent 70%);
+        --text-gradient: linear-gradient(90deg, #5fffe0, #7c8cff 55%, #ff6ad5);
+        --search-bg: #070d16; --selected: rgba(95,255,224,.045); --thumb-line: rgba(95,255,224,.2); --thumb-ink: rgba(95,255,224,.35);
+        --cover-a: #a72c3a; --cover-b: #5c3d9e; --cover-c: #2d6b5b;
+        --missing: #5d6b75; --tag-line: rgba(95,255,224,.22); --tag-ink: #86c9bd;
+        --detail-line: rgba(95,255,224,.15); --detail-bg: rgba(8,16,26,.8);
+        --border-gradient: linear-gradient(120deg, rgba(95,255,224,.7), rgba(124,140,255,.45), rgba(255,106,213,.35));
+        --play: linear-gradient(90deg, #5fffe0, #7cf7d0); --play-ink: #05211d;
+      }
+      .ember {
+        --bg: #0b0706; --panel: #140c0a; --text: #fff3ea; --muted: #a37a68; --dim: #654638;
+        --line: rgba(255, 170, 110, .13); --accent: #ffb35c; --nav-active: rgba(255,179,92,.07);
+        --mesh: radial-gradient(440px 300px at 12% 0%, rgba(255,179,92,.16), transparent 65%), radial-gradient(520px 340px at 88% 10%, rgba(255,107,107,.16), transparent 65%), radial-gradient(620px 400px at 50% 100%, rgba(255,211,110,.08), transparent 70%);
+        --text-gradient: linear-gradient(90deg, #ffd36e, #ffb35c 50%, #ff6b6b);
+        --search-bg: #120b08; --selected: rgba(255,179,92,.045); --thumb-line: rgba(255,179,92,.2); --thumb-ink: rgba(255,179,92,.35);
+        --cover-a: #b33a2f; --cover-b: #8b3d72; --cover-c: #7a6330;
+        --missing: #74625a; --tag-line: rgba(255,179,92,.22); --tag-ink: #d6a67b;
+        --detail-line: rgba(255,179,92,.15); --detail-bg: rgba(22,12,8,.8);
+        --border-gradient: linear-gradient(120deg, rgba(255,211,110,.75), rgba(255,179,92,.45), rgba(255,107,107,.4));
+        --play: linear-gradient(90deg, #ffd36e, #ffb35c); --play-ink: #251405;
+      }
+      .acid {
+        --bg: #070a07; --panel: #0b110b; --text: #f2ffe9; --muted: #7f9a70; --dim: #4b6342;
+        --line: rgba(190, 255, 90, .13); --accent: #c8ff4d; --nav-active: rgba(200,255,77,.07);
+        --mesh: radial-gradient(430px 300px at 14% 0%, rgba(200,255,77,.16), transparent 65%), radial-gradient(520px 350px at 88% 8%, rgba(99,245,210,.12), transparent 65%), radial-gradient(600px 400px at 55% 100%, rgba(157,255,106,.08), transparent 70%);
+        --text-gradient: linear-gradient(90deg, #c8ff4d, #9dff6a 52%, #63f5d2);
+        --search-bg: #081008; --selected: rgba(200,255,77,.045); --thumb-line: rgba(200,255,77,.2); --thumb-ink: rgba(200,255,77,.35);
+        --cover-a: #a72c2c; --cover-b: #7a3f8b; --cover-c: #2d6b45;
+        --missing: #626f5e; --tag-line: rgba(200,255,77,.22); --tag-ink: #b3d183;
+        --detail-line: rgba(200,255,77,.15); --detail-bg: rgba(8,18,8,.8);
+        --border-gradient: linear-gradient(120deg, rgba(200,255,77,.75), rgba(157,255,106,.4), rgba(99,245,210,.45));
+        --play: linear-gradient(90deg, #c8ff4d, #9dff6a); --play-ink: #11200a;
+      }
+      .iris {
+        --bg: #080711; --panel: #0e0b1a; --text: #f3edff; --muted: #8b7fa8; --dim: #574a72;
+        --line: rgba(180, 150, 255, .15); --accent: #a78bfa; --nav-active: rgba(167,139,250,.08);
+        --mesh: radial-gradient(430px 300px at 13% 0%, rgba(167,139,250,.18), transparent 65%), radial-gradient(520px 350px at 88% 8%, rgba(244,114,182,.14), transparent 65%), radial-gradient(620px 420px at 52% 100%, rgba(96,165,250,.12), transparent 70%);
+        --text-gradient: linear-gradient(90deg, #a78bfa, #f472b6 52%, #60a5fa);
+        --search-bg: #0a0814; --selected: rgba(167,139,250,.055); --thumb-line: rgba(167,139,250,.22); --thumb-ink: rgba(167,139,250,.38);
+        --cover-a: #9b2f55; --cover-b: #5b3fa0; --cover-c: #35638f;
+        --missing: #675d78; --tag-line: rgba(167,139,250,.24); --tag-ink: #b6a2e0;
+        --detail-line: rgba(167,139,250,.17); --detail-bg: rgba(14,10,28,.82);
+        --border-gradient: linear-gradient(120deg, rgba(167,139,250,.8), rgba(244,114,182,.45), rgba(96,165,250,.5));
+        --play: linear-gradient(90deg, #a78bfa, #f472b6); --play-ink: #180d2b;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>Entropy · Terminal</h1>
+      <p>Четыре цветовые гаммы для выбранного направления. Градиент используется в акценте, mesh-градиент — в фоне, ombre — в заголовке и кнопке. Установленные игры белые сверху, отсутствующие серые ниже.</p>
+    </header>
+
+    <section class="concept aurora">
+      <div class="concept__head"><b>01 · Aurora</b><span>циан → индиго → розовый; холодный mesh</span><div class="swatches"><i style="background:#5fffe0"></i><i style="background:#7c8cff"></i><i style="background:#ff6ad5"></i></div></div>
+      <div class="window">
+        <div class="titlebar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="app">
+          <aside class="side">
+            <div class="brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="12" fill="#07111a" stroke="#1d3a4a"/><g fill="#5fffe0"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg><div><b>ENTROPY</b><span>LOCAL LIBRARY</span></div></div>
+            <nav class="nav"><a class="active"><em>01</em>Библиотека</a><a><em>02</em>Статистика</a><a><em>03</em>Настройки</a></nav>
+            <div class="foot">ROOT D:\Games<br />GAMES 06<br />INSTALLED 04<br />MISSING 02</div>
+          </aside>
+          <main class="main">
+            <div class="status"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><div class="grow"></div><div class="search">filter --query</div></div>
+            <div class="title"><h2>Игры</h2><span>06 записей · 04 на диске</span></div>
+            <div class="section">// INSTALLED <span>04</span></div>
+            <div class="list">
+              <div class="row selected"><div class="thumb red" data-i="AV"></div><div class="name">Ashen Vale</div><div class="meta">42,7 ч · вчера</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb violet" data-i="ND"></div><div class="name">Neon Drift</div><div class="meta">11,2 ч · 3 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb green" data-i="DR"></div><div class="name">Driftwood</div><div class="meta">6,8 ч · 5 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb" data-i="LG"></div><div class="name">Long Game</div><div class="meta">0 сек · никогда</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+            </div>
+            <div class="section" style="margin-top:14px">// MISSING <span>02</span></div>
+            <div class="list">
+              <div class="row missing"><div class="thumb gray" data-i="СТ"></div><div class="name">Стальная Тень</div><div class="meta">18,3 ч · 21 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+              <div class="row missing"><div class="thumb gray" data-i="SL"></div><div class="name">Signal Lost</div><div class="meta">3,4 ч · 31 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+            </div>
+            <div class="detail"><div class="big"></div><div><h3>Ashen Vale</h3><p>Grey Lantern · 2024 · v1.3.2</p><p style="margin-top:6px">Последняя сессия: 15 нояб., 42 мин. Всего 63 сессии. Папка: D:\Games\Ashen Vale.</p><div class="tags"><span>RPG</span><span>OPEN WORLD</span><span>ATMOSPHERE</span></div></div><div class="stats"><div><b>42,7 ч</b>в игре</div><div><b>63</b>сессии</div><div class="play">▶ PLAY</div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="palette-note">Самый «цифровой» вариант. Хорош для тёмной комнаты, но сильнее всего уводит от исходного золота.</div>
+    </section>
+
+    <section class="concept ember">
+      <div class="concept__head"><b>02 · Ember</b><span>янтарь → коралл → тёплый графит; ombre</span><div class="swatches"><i style="background:#ffd36e"></i><i style="background:#ffb35c"></i><i style="background:#ff6b6b"></i></div></div>
+      <div class="window">
+        <div class="titlebar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="app">
+          <aside class="side">
+            <div class="brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="12" fill="#160d08" stroke="#4a2b1a"/><g fill="#ffb35c"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg><div><b>ENTROPY</b><span>LOCAL LIBRARY</span></div></div>
+            <nav class="nav"><a class="active"><em>01</em>Библиотека</a><a><em>02</em>Статистика</a><a><em>03</em>Настройки</a></nav>
+            <div class="foot">ROOT D:\Games<br />GAMES 06<br />INSTALLED 04<br />MISSING 02</div>
+          </aside>
+          <main class="main">
+            <div class="status"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><div class="grow"></div><div class="search">filter --query</div></div>
+            <div class="title"><h2>Игры</h2><span>06 записей · 04 на диске</span></div>
+            <div class="section">// INSTALLED <span>04</span></div>
+            <div class="list">
+              <div class="row selected"><div class="thumb red" data-i="AV"></div><div class="name">Ashen Vale</div><div class="meta">42,7 ч · вчера</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb violet" data-i="ND"></div><div class="name">Neon Drift</div><div class="meta">11,2 ч · 3 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb green" data-i="DR"></div><div class="name">Driftwood</div><div class="meta">6,8 ч · 5 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb" data-i="LG"></div><div class="name">Long Game</div><div class="meta">0 сек · никогда</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+            </div>
+            <div class="section" style="margin-top:14px">// MISSING <span>02</span></div>
+            <div class="list">
+              <div class="row missing"><div class="thumb gray" data-i="СТ"></div><div class="name">Стальная Тень</div><div class="meta">18,3 ч · 21 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+              <div class="row missing"><div class="thumb gray" data-i="SL"></div><div class="name">Signal Lost</div><div class="meta">3,4 ч · 31 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+            </div>
+            <div class="detail"><div class="big"></div><div><h3>Ashen Vale</h3><p>Grey Lantern · 2024 · v1.3.2</p><p style="margin-top:6px">Последняя сессия: 15 нояб., 42 мин. Всего 63 сессии. Папка: D:\Games\Ashen Vale.</p><div class="tags"><span>RPG</span><span>OPEN WORLD</span><span>ATMOSPHERE</span></div></div><div class="stats"><div><b>42,7 ч</b>в игре</div><div><b>63</b>сессии</div><div class="play">▶ PLAY</div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="palette-note">Самый близкий к текущему золотому характеру. Тёплый, но менее «игровой» и сильнее сливается с обложками.</div>
+    </section>
+
+    <section class="concept acid">
+      <div class="concept__head"><b>03 · Acid</b><span>лайм → мята → графит; линейный градиент</span><div class="swatches"><i style="background:#c8ff4d"></i><i style="background:#9dff6a"></i><i style="background:#63f5d2"></i></div></div>
+      <div class="window">
+        <div class="titlebar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="app">
+          <aside class="side">
+            <div class="brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="12" fill="#0a140a" stroke="#2a4a20"/><g fill="#c8ff4d"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg><div><b>ENTROPY</b><span>LOCAL LIBRARY</span></div></div>
+            <nav class="nav"><a class="active"><em>01</em>Библиотека</a><a><em>02</em>Статистика</a><a><em>03</em>Настройки</a></nav>
+            <div class="foot">ROOT D:\Games<br />GAMES 06<br />INSTALLED 04<br />MISSING 02</div>
+          </aside>
+          <main class="main">
+            <div class="status"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><div class="grow"></div><div class="search">filter --query</div></div>
+            <div class="title"><h2>Игры</h2><span>06 записей · 04 на диске</span></div>
+            <div class="section">// INSTALLED <span>04</span></div>
+            <div class="list">
+              <div class="row selected"><div class="thumb red" data-i="AV"></div><div class="name">Ashen Vale</div><div class="meta">42,7 ч · вчера</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb violet" data-i="ND"></div><div class="name">Neon Drift</div><div class="meta">11,2 ч · 3 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb green" data-i="DR"></div><div class="name">Driftwood</div><div class="meta">6,8 ч · 5 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb" data-i="LG"></div><div class="name">Long Game</div><div class="meta">0 сек · никогда</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+            </div>
+            <div class="section" style="margin-top:14px">// MISSING <span>02</span></div>
+            <div class="list">
+              <div class="row missing"><div class="thumb gray" data-i="СТ"></div><div class="name">Стальная Тень</div><div class="meta">18,3 ч · 21 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+              <div class="row missing"><div class="thumb gray" data-i="SL"></div><div class="name">Signal Lost</div><div class="meta">3,4 ч · 31 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+            </div>
+            <div class="detail"><div class="big"></div><div><h3>Ashen Vale</h3><p>Grey Lantern · 2024 · v1.3.2</p><p style="margin-top:6px">Последняя сессия: 15 нояб., 42 мин. Всего 63 сессии. Папка: D:\Games\Ashen Vale.</p><div class="tags"><span>RPG</span><span>OPEN WORLD</span><span>ATMOSPHERE</span></div></div><div class="stats"><div><b>42,7 ч</b>в игре</div><div><b>63</b>сессии</div><div class="play">▶ PLAY</div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="palette-note">Самый энергичный и «игровой» вариант. Лайм хорошо читается на графите, но требует аккуратного использования в больших площадях.</div>
+    </section>
+
+    <section class="concept iris">
+      <div class="concept__head"><b>04 · Iris</b><span>фиолетовый → розовый → синий; mesh и ombre</span><div class="swatches"><i style="background:#a78bfa"></i><i style="background:#f472b6"></i><i style="background:#60a5fa"></i></div></div>
+      <div class="window">
+        <div class="titlebar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="app">
+          <aside class="side">
+            <div class="brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="12" fill="#100b1c" stroke="#3a2a55"/><g fill="#a78bfa"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg><div><b>ENTROPY</b><span>LOCAL LIBRARY</span></div></div>
+            <nav class="nav"><a class="active"><em>01</em>Библиотека</a><a><em>02</em>Статистика</a><a><em>03</em>Настройки</a></nav>
+            <div class="foot">ROOT D:\Games<br />GAMES 06<br />INSTALLED 04<br />MISSING 02</div>
+          </aside>
+          <main class="main">
+            <div class="status"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><div class="grow"></div><div class="search">filter --query</div></div>
+            <div class="title"><h2>Игры</h2><span>06 записей · 04 на диске</span></div>
+            <div class="section">// INSTALLED <span>04</span></div>
+            <div class="list">
+              <div class="row selected"><div class="thumb red" data-i="AV"></div><div class="name">Ashen Vale</div><div class="meta">42,7 ч · вчера</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb violet" data-i="ND"></div><div class="name">Neon Drift</div><div class="meta">11,2 ч · 3 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb green" data-i="DR"></div><div class="name">Driftwood</div><div class="meta">6,8 ч · 5 дн</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+              <div class="row"><div class="thumb" data-i="LG"></div><div class="name">Long Game</div><div class="meta">0 сек · никогда</div><div class="tag">ON DISK</div><div class="arrow">›</div></div>
+            </div>
+            <div class="section" style="margin-top:14px">// MISSING <span>02</span></div>
+            <div class="list">
+              <div class="row missing"><div class="thumb gray" data-i="СТ"></div><div class="name">Стальная Тень</div><div class="meta">18,3 ч · 21 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+              <div class="row missing"><div class="thumb gray" data-i="SL"></div><div class="name">Signal Lost</div><div class="meta">3,4 ч · 31 дн</div><div class="tag">MISSING</div><div class="arrow">›</div></div>
+            </div>
+            <div class="detail"><div class="big"></div><div><h3>Ashen Vale</h3><p>Grey Lantern · 2024 · v1.3.2</p><p style="margin-top:6px">Последняя сессия: 15 нояб., 42 мин. Всего 63 сессии. Папка: D:\Games\Ashen Vale.</p><div class="tags"><span>RPG</span><span>OPEN WORLD</span><span>ATMOSPHERE</span></div></div><div class="stats"><div><b>42,7 ч</b>в игре</div><div><b>63</b>сессии</div><div class="play">▶ PLAY</div></div></div>
+          </main>
+        </div>
+      </div>
+      <div class="palette-note">Самый «премиальный» и мягкий. Хорошо сочетается с цветными обложками, но фиолетовый может спорить с некоторыми играми.</div>
+    </section>
+  </body>
+</html>

@@ -47,7 +47,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#d9a441",
-      favorite: true,
       manualFields: [],
     },
     installation: {
@@ -85,7 +84,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#ff4d8d",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -122,7 +120,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#d05a5a",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -159,7 +156,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#6fae8a",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -192,7 +188,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#7d8cff",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -225,7 +220,6 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#e0b1a4",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -251,8 +245,8 @@ let settings: Settings = {
   rootPath: "D:\\Games",
   afterLaunch: "close",
   returnAfterGame: true,
-  dataDir: "%LOCALAPPDATA%\\AntropicLauncher",
-  dbPath: "%LOCALAPPDATA%\\AntropicLauncher\\library.db",
+  dataDir: "%LOCALAPPDATA%\\Entropy",
+  dbPath: "%LOCALAPPDATA%\\Entropy\\library.db",
   appVersion: "0.1.0",
 };
 
@@ -274,7 +268,6 @@ function toCard(page: GamePage): GameCard {
     lastPlayed: page.stats.lastPlayed,
     addedAt: daysAgo(40),
     status: page.installation?.status ?? "missing",
-    favorite: page.game.favorite,
   };
 }
 
@@ -327,7 +320,9 @@ function statsPage(periodDays: number | null): StatsPage {
 
 export const mockApi = {
   async getSettings(): Promise<Settings> {
-    return { ...settings };
+    const forceOnboarding =
+      new URLSearchParams(window.location.search).get("onboarding") === "1";
+    return { ...settings, rootPath: forceOnboarding ? null : settings.rootPath };
   },
   async setSettings(patch: SettingsPatch): Promise<Settings> {
     settings = { ...settings, ...patch };
@@ -358,10 +353,6 @@ export const mockApi = {
   },
   async setGameCover(id: string): Promise<GamePage> {
     return this.getGame(id);
-  },
-  async toggleFavorite(id: string): Promise<boolean> {
-    pages[id].game.favorite = !pages[id].game.favorite;
-    return pages[id].game.favorite;
   },
   async chooseExe(id: string, path: string): Promise<GamePage> {
     const page = pages[id];
@@ -397,13 +388,12 @@ export const mockApi = {
       }
     }, 120);
   },
-  async cancelScan(): Promise<void> {},
   async launchGame(_id: string): Promise<LaunchResult> {
     return { status: "running", sessionId: "mock-session", error: null };
   },
   async launchUntracked(_id: string): Promise<void> {},
   async makeBackup(): Promise<string> {
-    return "%LOCALAPPDATA%\\AntropicLauncher\\backups\\library-mock.db";
+    return "%LOCALAPPDATA%\\Entropy\\backups\\library-mock.db";
   },
   async initialRoute(): Promise<InitialRoute> {
     return { gameId: null, error: null };

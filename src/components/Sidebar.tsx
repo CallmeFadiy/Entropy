@@ -1,83 +1,55 @@
-import {
-  BarChart3,
-  Clock3,
-  Folder,
-  Library,
-  Settings,
-  Star,
-} from "lucide-react";
+import { BarChart3, Folder, Library, Settings } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import type { Settings as SettingsDto } from "../api/types";
+import { BrandMark } from "./BrandMark";
 
 interface SidebarProps {
   settings: SettingsDto;
 }
 
+const items = [
+  { to: "/", label: "Библиотека", num: "01", icon: Library },
+  { to: "/stats", label: "Статистика", num: "02", icon: BarChart3 },
+  { to: "/settings", label: "Настройки", num: "03", icon: Settings },
+];
+
 export function Sidebar({ settings }: SidebarProps) {
   const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const onLibrary = location.pathname === "/";
-  const recent = onLibrary && params.get("sort") === "lastPlayed";
-  const favorites = onLibrary && params.get("filter") === "favorites";
-  const library = onLibrary && !recent && !favorites;
-
-  const items = [
-    { to: "/", label: "Библиотека", icon: Library, active: library },
-    {
-      to: "/?sort=lastPlayed",
-      label: "Недавние",
-      icon: Clock3,
-      active: recent,
-    },
-    {
-      to: "/?filter=favorites",
-      label: "Избранное",
-      icon: Star,
-      active: favorites,
-    },
-    {
-      to: "/stats",
-      label: "Статистика",
-      icon: BarChart3,
-      active: location.pathname === "/stats",
-    },
-    {
-      to: "/settings",
-      label: "Настройки",
-      icon: Settings,
-      active: location.pathname === "/settings",
-    },
-  ];
 
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand__mark">A</div>
+        <BrandMark />
         <div className="brand__name">
-          Antropic<span>Launcher</span>
+          ENTROPY<span>LOCAL LIBRARY</span>
         </div>
       </div>
 
       <nav className="nav" aria-label="Разделы">
-        {items.map(({ to, label, icon: Icon, active }) => (
-          <Link
-            key={label}
-            to={to}
-            className={`nav__item${active ? " is-active" : ""}`}
-          >
-            <Icon size={17} strokeWidth={1.8} />
-            <span>{label}</span>
-          </Link>
-        ))}
+        {items.map(({ to, label, num, icon: Icon }) => {
+          const active =
+            to === "/" ? location.pathname === "/" : location.pathname === to;
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={`nav__item${active ? " is-active" : ""}`}
+            >
+              <span className="nav__num">{num}</span>
+              <Icon size={15} strokeWidth={1.7} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="sidebar__foot">
         <div className="root" title={settings.rootPath ?? ""}>
-          <Folder size={14} strokeWidth={1.8} />
+          <Folder size={13} strokeWidth={1.8} />
           <span>{settings.rootPath ?? "Папка не выбрана"}</span>
         </div>
-        <div className="root-meta">Локальная библиотека</div>
+        <div className="root-meta">Локальный индекс</div>
       </div>
     </aside>
   );

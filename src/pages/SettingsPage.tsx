@@ -2,16 +2,13 @@ import {
   Archive,
   FolderOpen,
   HardDrive,
-  RefreshCw,
   ScrollText,
-  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "../api/client";
 import type { Settings } from "../api/types";
 import { Button } from "../components/Button";
-import { useScanStatus } from "../hooks/useScanStatus";
 import { useToasts } from "../hooks/useToasts";
 import { errorMessage } from "../lib/errors";
 
@@ -19,7 +16,6 @@ export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { running, progress, scan: startScan, cancel } = useScanStatus();
   const { push } = useToasts();
 
   useEffect(() => {
@@ -54,15 +50,11 @@ export function SettingsPage() {
     const root = await api.pickRootFolder();
     if (!root) return;
     await save({ rootPath: root });
-    await scan();
-  }
-
-  async function scan() {
-    const message = await startScan();
-    if (message) {
-      push("error", message);
-    } else {
-      push("info", "Сканирование запущено");
+    try {
+      await api.scanLibrary();
+      push("info", "Индексация запущена");
+    } catch (err) {
+      push("error", errorMessage(err));
     }
   }
 
@@ -105,24 +97,6 @@ export function SettingsPage() {
               <FolderOpen size={15} />
               Выбрать папку
             </Button>
-            {running ? (
-              <>
-                <span className="scan-state" aria-live="polite">
-                  {progress?.total
-                    ? `Сканирую ${progress.checked}/${progress.total}`
-                    : "Сканирую…"}
-                </span>
-                <Button variant="ghost" onClick={() => void cancel()}>
-                  <X size={15} />
-                  Отмена
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" onClick={() => void scan()} disabled={busy}>
-                <RefreshCw size={15} />
-                Сканировать
-              </Button>
-            )}
           </div>
         </div>
         <div className="setting-row">
@@ -215,7 +189,7 @@ export function SettingsPage() {
         <h3>О программе</h3>
         <div className="setting-row">
           <div>
-            <div className="setting-label">Antropic Launcher</div>
+            <div className="setting-label">Entropy</div>
             <div className="setting-hint">Версия {settings.appVersion}</div>
           </div>
           <span className="badge">Windows · офлайн</span>

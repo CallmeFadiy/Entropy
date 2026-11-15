@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   setSettings: vi.fn(),
   scanLibrary: vi.fn(),
   listGames: vi.fn(),
-  toggleFavorite: vi.fn(),
   onScanDone: vi.fn(),
   onScanError: vi.fn(),
   onScanProgress: vi.fn(),
@@ -54,8 +53,8 @@ describe("App", () => {
     mocks.uiReady.mockReset();
     mocks.uiReady.mockResolvedValue(undefined);
     mocks.initialRoute.mockResolvedValue({ gameId: null, error: null });
+    mocks.scanLibrary.mockResolvedValue(undefined);
     mocks.listGames.mockResolvedValue([]);
-    mocks.toggleFavorite.mockResolvedValue(true);
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onScanError.mockResolvedValue(() => undefined);
     mocks.onScanProgress.mockResolvedValue(() => undefined);
@@ -70,12 +69,13 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the library shell when a root folder exists", async () => {
+  it("shows the library shell and starts an automatic scan", async () => {
     mocks.getSettings.mockResolvedValue(settings("D:\\Games"));
     renderApp();
     expect(
-      await screen.findByRole("heading", { name: "Библиотека" }),
+      await screen.findByRole("heading", { name: "Игры" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("app")).toBeInTheDocument();
+    expect(mocks.scanLibrary).toHaveBeenCalled();
   });
 });

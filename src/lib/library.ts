@@ -1,24 +1,8 @@
 import type { GameCard } from "../api/types";
 
-export type Filter = "all" | "installed" | "missing" | "favorites";
 export type Sort = "title" | "lastPlayed" | "totalSec" | "added";
 
 const collator = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
-
-export function filterGames(games: GameCard[], filter: Filter): GameCard[] {
-  switch (filter) {
-    case "installed":
-      return games.filter(
-        (game) => game.status === "installed" || game.status === "needsChoice",
-      );
-    case "missing":
-      return games.filter((game) => game.status === "missing");
-    case "favorites":
-      return games.filter((game) => game.favorite);
-    default:
-      return games;
-  }
-}
 
 export function searchGames(games: GameCard[], query: string): GameCard[] {
   const needle = query.trim().toLocaleLowerCase("ru");
@@ -51,4 +35,12 @@ export function sortGames(games: GameCard[], sort: Sort): GameCard[] {
     default:
       return copy.sort((left, right) => collator.compare(left.title, right.title));
   }
+}
+
+export function groupGames(games: GameCard[], sort: Sort) {
+  const sorted = sortGames(games, sort);
+  return {
+    installed: sorted.filter((game) => game.status !== "missing"),
+    missing: sorted.filter((game) => game.status === "missing"),
+  };
 }

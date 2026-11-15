@@ -2,28 +2,16 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
 import type { GameCard as GameCardDto } from "../api/types";
 import { EmptyState } from "../components/EmptyState";
-import { GameCard } from "../components/GameCard";
-import { useToasts } from "../hooks/useToasts";
+import { GameRow } from "../components/GameRow";
 import { useLibrary } from "../hooks/useLibrary";
-import { errorMessage } from "../lib/errors";
+import { formatDuration } from "../lib/format";
 import {
-  filterGames,
+  groupGames,
   searchGames,
-  sortGames,
-  type Filter,
   type Sort,
 } from "../lib/library";
-import { formatDuration } from "../lib/format";
-
-const filters: Array<{ value: Filter; label: string }> = [
-  { value: "all", label: "Все" },
-  { value: "installed", label: "На диске" },
-  { value: "missing", label: "Не найдены" },
-  { value: "favorites", label: "Избранное" },
-];
 
 const sorts: Array<{ value: Sort; label: string }> = [
   { value: "title", label: "По названию" },
@@ -32,53 +20,71 @@ const sorts: Array<{ value: Sort; label: string }> = [
   { value: "added", label: "По дате добавления" },
 ];
 
+function GameGroup({
+  label,
+  games,
+  onOpen,
+}: {
+  label: string;
+  games: GameCardDto[];
+  onOpen: (id: string) => void;
+}) {
+  if (games.length === 0) return null;
+  return (
+    <section className="game-group">
+      <div className="game-group__head">
+        <span>{label}</span>
+        <span className="game-group__count">
+          {String(games.length).padStart(2, "0")}
+        </span>
+        <span className="game-group__line" />
+      </div>
+      <div className="game-group__list">
+        {games.map((game) => (
+          <GameRow key={game.id} game={game} onOpen={() => onOpen(game.id)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function LibraryPage() {
-  const { games, loading, error, reload } = useLibrary();
+  const { games, loading, error } = useLibrary();
   const [search, setSearch] = useState("");
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { push } = useToasts();
 
-  const filter = (filters.some((item) => item.value === params.get("filter"))
-    ? params.get("filter")
-    : "all") as Filter;
   const sort = (sorts.some((item) => item.value === params.get("sort"))
     ? params.get("sort")
     : "title") as Sort;
 
-  const visible = useMemo(
-    () => sortGames(searchGames(filterGames(games, filter), search), sort),
-    [games, filter, search, sort],
+  const grouped = useMemo(
+    () => groupGames(searchGames(games, search), sort),
+    [games, search, sort],
   );
-
+  const visibleCount = grouped.installed.length + grouped.missing.length;
   const installed = games.filter((game) => game.status !== "missing").length;
 
-  function setParam(key: "filter" | "sort", value: string, fallback: string) {
+  function setSort(value: string) {
     const next = new URLSearchParams(params);
-    if (value === fallback) next.delete(key);
-    else next.set(key, value);
+    if (value === "title") next.delete("sort");
+    else next.set("sort", value);
     setParams(next, { replace: true });
-  }
-
-  async function toggleFavorite(game: GameCardDto) {
-    try {
-      await api.toggleFavorite(game.id);
-      await reload();
-    } catch (err) {
-      push("error", errorMessage(err));
-    }
   }
 
   return (
     <section className="library" data-testid="library">
       <div className="library__head">
         <div>
-          <h2>Библиотека</h2>
+          <div className="library__eyebrow">// INDEX</div>
+          <h2>Игры</h2>
           <div className="library__meta">
-            {games.length} игр · {installed} на диске
-            {games.length ? ` · ${formatDuration(
-              games.reduce((sum, game) => sum + game.totalSec, 0),
-            )} всего` : ""}
+            {games.length} записей · {installed} на диске
+            {games.length
+              ? ` · ${formatDuration(
+                  games.reduce((sum, game) => sum + game.totalSec, 0),
+                )} всего`
+              : ""}
           </div>
         </div>
         <div className="library__tools">
@@ -87,14 +93,14 @@ export function LibraryPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Поиск по библиотеке"
+              placeholder="filter --query"
               aria-label="Поиск по библиотеке"
             />
           </label>
           <select
             className="select"
             value={sort}
-            onChange={(event) => setParam("sort", event.target.value, "title")}
+            onChange={(event) => setSort(event.target.value)}
             aria-label="Сортировка"
           >
             {sorts.map((item) => (
@@ -106,30 +112,17 @@ export function LibraryPage() {
         </div>
       </div>
 
-      <div className="library__bar">
-        <div className="segmented" role="group" aria-label="Фильтр">
-          {filters.map((item) => (
-            <button
-              key={item.value}
-              className={`seg${filter === item.value ? " is-active" : ""}`}
-              onClick={() => setParam("filter", item.value, "all")}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {error ? <span className="form-error form-error--inline">{error}</span> : null}
-      </div>
+      {error ? <div className="form-error">{error}</div> : null}
 
       {loading ? (
-        <div className="library__loading">Загружаю библиотеку…</div>
-      ) : visible.length === 0 ? (
+        <div className="library__loading">Индексирую библиотеку…</div>
+      ) : visibleCount === 0 ? (
         <EmptyState
           title={games.length ? "Ничего не найдено" : "Игр пока нет"}
           description={
             games.length
-              ? "Попробуйте изменить поиск или фильтр."
-              : "Укажите папку в настройках и запустите сканирование."
+              ? "Попробуйте изменить запрос."
+              : "Выберите папку в настройках — Entropy найдёт игры сама."
           }
           action={
             !games.length ? (
@@ -140,15 +133,17 @@ export function LibraryPage() {
           }
         />
       ) : (
-        <div className="grid">
-          {visible.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              onOpen={() => navigate(`/game/${game.id}`)}
-              onFavorite={() => void toggleFavorite(game)}
-            />
-          ))}
+        <div className="game-groups">
+          <GameGroup
+            label="Установлены"
+            games={grouped.installed}
+            onOpen={(id) => navigate(`/game/${id}`)}
+          />
+          <GameGroup
+            label="Не найдены"
+            games={grouped.missing}
+            onOpen={(id) => navigate(`/game/${id}`)}
+          />
         </div>
       )}
     </section>

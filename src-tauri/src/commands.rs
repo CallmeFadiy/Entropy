@@ -221,12 +221,6 @@ pub fn set_game_cover(
 }
 
 #[tauri::command]
-pub fn toggle_favorite(state: State<'_, AppState>, id: String) -> Result<bool, AppError> {
-    let conn = lock_db(&state)?;
-    crate::library::toggle_favorite(&conn, &id)
-}
-
-#[tauri::command]
 pub fn choose_exe(
     state: State<'_, AppState>,
     id: String,
@@ -341,11 +335,6 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
     });
 
     Ok(())
-}
-
-#[tauri::command]
-pub fn cancel_scan(state: State<'_, AppState>) {
-    state.scan_cancel.store(true, Ordering::SeqCst);
 }
 
 #[derive(Serialize, Clone)]

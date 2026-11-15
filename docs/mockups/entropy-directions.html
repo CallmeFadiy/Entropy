@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entropy — направления</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #eceff1;
+        --muted: #8b9296;
+        --dim: #5e666a;
+        --line: rgba(255, 255, 255, 0.09);
+        --line-2: rgba(255, 255, 255, 0.16);
+        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #050607; color: var(--ink); }
+      body { padding: 40px; }
+      .page-head { max-width: 1240px; margin: 0 auto 34px; }
+      .page-head h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.04em; font-weight: 650; }
+      .page-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .icon-row { display: flex; gap: 18px; margin-top: 24px; flex-wrap: wrap; }
+      .icon-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 1px solid var(--line); border-radius: 14px; background: #0b0d0e; }
+      .icon-card svg { width: 64px; height: 64px; }
+      .icon-card b { display: block; font-size: 12px; }
+      .icon-card span { display: block; margin-top: 2px; color: var(--dim); font-size: 10px; }
+      .concept { max-width: 1240px; margin: 0 auto 56px; }
+      .concept__label { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+      .concept__label b { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+      .concept__label span { color: var(--dim); font-size: 11px; }
+      .window { width: 1180px; max-width: 100%; border: 1px solid var(--line-2); border-radius: 15px; overflow: hidden; background: #0a0b0c; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+      .titlebar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--line); background: #0c0e0f; color: #777f82; font-size: 10.5px; }
+      .titlebar .dot { width: 8px; height: 8px; border-radius: 50%; background: #2c3234; }
+      .titlebar .grow { flex: 1; }
+      .titlebar .win { color: #596164; letter-spacing: 5px; }
+      .app { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 690px; }
+
+      /* ---------- 01 Archive ---------- */
+      .archive { --accent: #c8ff4d; background: #080a0a; }
+      .archive .titlebar { background: #090b0b; }
+      .a-side { display: flex; flex-direction: column; padding: 24px 14px 16px; border-right: 1px solid var(--line); background: linear-gradient(180deg, #0d0f0f, #090b0b); }
+      .a-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 28px; }
+      .a-brand svg { width: 36px; height: 36px; }
+      .a-brand b { display: block; font-family: "Bahnschrift", "Segoe UI Variable Display", sans-serif; font-size: 16px; letter-spacing: -0.02em; }
+      .a-brand span { display: block; margin-top: 1px; color: var(--dim); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; }
+      .a-nav { display: flex; flex-direction: column; gap: 3px; }
+      .a-nav a { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 8px; color: #8d9497; font-size: 12px; text-decoration: none; }
+      .a-nav a.active { background: rgba(200,255,77,.08); color: #e9ffd0; box-shadow: inset 2px 0 0 var(--accent); }
+      .a-nav i { width: 13px; height: 13px; border: 1px solid currentColor; border-radius: 3px; opacity: .7; }
+      .a-side .foot { margin-top: auto; padding: 16px 8px 0; border-top: 1px solid var(--line); color: #5d6568; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+      .a-main { padding: 28px 30px 34px; background: radial-gradient(700px 300px at 80% 0%, rgba(200,255,77,.04), transparent 65%); }
+      .a-top { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; color: #687074; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+      .a-top .grow { flex: 1; }
+      .a-search { width: 230px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; color: #5d6568; font-size: 11px; }
+      .a-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+      .a-head h2 { margin: 0; font-family: "Bahnschrift", "Segoe UI Variable Display", sans-serif; font-size: 40px; font-weight: 500; letter-spacing: -0.04em; }
+      .a-head p { margin: 7px 0 0; color: #757d80; font-size: 11px; }
+      .a-head p b { color: #aeb5b7; font-weight: 500; }
+      .a-select { padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; color: #899093; font-size: 11px; }
+      .a-group { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #d5dbdc; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+      .a-group span { color: #5d6568; }
+      .a-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .a-group.missing { margin-top: 26px; color: #70787b; }
+      .a-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .a-card { min-width: 0; }
+      .a-cover { position: relative; aspect-ratio: 3/4; overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: linear-gradient(150deg, #232a2b, #0a0c0c 70%); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+      .a-cover::before { content: attr(data-i); position: absolute; left: 8px; bottom: -14px; color: rgba(255,255,255,.16); font-family: "Bahnschrift", sans-serif; font-size: 58px; font-weight: 700; letter-spacing: -0.08em; }
+      .a-cover.red { background: linear-gradient(160deg, #a72c2c, #3b0f10 72%); }
+      .a-cover.magenta { background: linear-gradient(160deg, #8a2d67, #210a1d 72%); }
+      .a-cover.green { background: linear-gradient(160deg, #376c53, #0b1712 72%); }
+      .a-cover.gray { border-style: dashed; border-color: rgba(255,255,255,.16); background: #141718; filter: grayscale(1) brightness(.62); }
+      .a-card h3 { margin: 8px 0 0; overflow: hidden; color: #f1f3f4; font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+      .a-card p { margin: 2px 0 0; color: #6c7477; font-size: 9.5px; }
+      .a-card.missing h3 { color: #71787b; font-weight: 400; }
+      .a-badge { position: absolute; top: 7px; left: 7px; padding: 3px 6px; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; background: rgba(8,10,10,.7); color: #9aa1a3; font-size: 8px; letter-spacing: .06em; text-transform: uppercase; }
+      .a-play { position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #111; display: grid; place-items: center; font-size: 11px; }
+      .a-card.missing .a-play { display: none; }
+      .a-foot { display: flex; justify-content: space-between; margin-top: 30px; padding-top: 12px; border-top: 1px solid var(--line); color: #555d60; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+
+      /* ---------- 02 Cinema ---------- */
+      .cinema { --accent: #ffb35c; background: #080809; }
+      .cinema .titlebar { background: #0a0a0c; }
+      .c-app { display: block; min-height: 690px; position: relative; overflow: hidden; background: #080809; }
+      .c-glow { position: absolute; inset: -25%; background: radial-gradient(460px 300px at 22% 18%, rgba(167,44,44,.35), transparent 65%), radial-gradient(520px 320px at 78% 30%, rgba(255,179,92,.15), transparent 65%), radial-gradient(600px 420px at 60% 100%, rgba(50,72,70,.25), transparent 70%); filter: blur(10px); }
+      .c-noise { position: absolute; inset: 0; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E"); }
+      .c-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 18px 28px; color: #b8a798; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+      .c-brand { display: flex; align-items: center; gap: 10px; color: #f0dfcd; font-family: "Segoe UI Variable Display", sans-serif; font-size: 15px; letter-spacing: .02em; text-transform: none; }
+      .c-brand svg { width: 32px; height: 32px; }
+      .c-top .grow { flex: 1; }
+      .c-nav { display: flex; gap: 18px; }
+      .c-nav span.active { color: #fff0dd; }
+      .c-hero { position: relative; z-index: 2; display: grid; grid-template-columns: 190px minmax(0, 1fr) 150px; gap: 26px; align-items: end; padding: 18px 34px 34px; }
+      .c-cover { aspect-ratio: 3/4; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: linear-gradient(155deg, #c34444, #3b0f10 72%); box-shadow: 0 22px 50px rgba(0,0,0,.6); position: relative; overflow: hidden; }
+      .c-cover::after { content: "ASHEN"; position: absolute; left: 14px; bottom: 16px; color: rgba(255,235,215,.72); font-size: 16px; letter-spacing: .18em; }
+      .c-copy h2 { margin: 0; font-family: "Segoe UI Variable Display", sans-serif; font-size: 58px; font-weight: 300; letter-spacing: -0.05em; line-height: .95; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
+      .c-copy p { margin: 12px 0 0; max-width: 440px; color: rgba(238,224,210,.62); font-size: 11.5px; line-height: 1.7; }
+      .c-actions { display: flex; gap: 8px; margin-top: 18px; }
+      .c-play { padding: 10px 22px; border-radius: 999px; background: var(--accent); color: #1a1108; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      .c-ghost { padding: 10px 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #d9c9b8; font-size: 11px; }
+      .c-stat { text-align: right; color: #dfc8ad; }
+      .c-stat b { display: block; font-size: 28px; font-weight: 300; letter-spacing: -0.04em; }
+      .c-stat span { display: block; margin-top: 3px; color: rgba(223,200,173,.5); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; }
+      .c-shelf { position: relative; z-index: 2; padding: 8px 34px 28px; }
+      .c-shelf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; color: rgba(240,226,212,.62); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; }
+      .c-shelf-head::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.1); }
+      .c-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+      .c-card { min-width: 0; }
+      .c-thumb { aspect-ratio: 16/9; border-radius: 7px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(150deg, #2d3436, #0b0d0d); box-shadow: 0 10px 22px rgba(0,0,0,.35); position: relative; overflow: hidden; }
+      .c-thumb::before { content: attr(data-i); position: absolute; left: 9px; bottom: 4px; color: rgba(255,255,255,.22); font-size: 30px; font-weight: 300; letter-spacing: -0.06em; }
+      .c-thumb.red { background: linear-gradient(150deg, #a72c2c, #2a090a 75%); }
+      .c-thumb.magenta { background: linear-gradient(150deg, #8a2d67, #1c0918 75%); }
+      .c-thumb.green { background: linear-gradient(150deg, #376c53, #09130f 75%); }
+      .c-thumb.gray { filter: grayscale(1) brightness(.55); border-style: dashed; }
+      .c-card b { display: block; margin-top: 6px; overflow: hidden; color: #f0e7de; font-size: 10.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+      .c-card.missing b { color: #6d6a68; font-weight: 400; }
+      .c-note { margin-top: 22px; padding: 12px 14px; border: 1px solid rgba(255,179,92,.22); border-radius: 8px; background: rgba(255,179,92,.06); color: rgba(255,205,153,.75); font-size: 10px; }
+      .c-note b { color: #ffd9ad; font-weight: 600; }
+
+      /* ---------- 03 Terminal ---------- */
+      .terminal { --accent: #63f5d2; background: #060908; }
+      .terminal .titlebar { background: #070a09; }
+      .t-app { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 690px; }
+      .t-side { padding: 20px 12px 14px; border-right: 1px solid rgba(99,245,210,.12); background: #070b09; }
+      .t-brand { display: flex; align-items: center; gap: 9px; padding: 0 4px 24px; }
+      .t-brand svg { width: 34px; height: 34px; }
+      .t-brand b { font-family: "Cascadia Mono", Consolas, monospace; font-size: 14px; letter-spacing: .1em; color: #d9fff7; }
+      .t-brand span { display: block; margin-top: 2px; color: #4e7068; font-size: 8px; letter-spacing: .18em; }
+      .t-nav { font-family: "Cascadia Mono", Consolas, monospace; font-size: 10px; }
+      .t-nav a { display: flex; gap: 8px; padding: 8px 7px; color: #54736b; text-decoration: none; }
+      .t-nav a.active { background: rgba(99,245,210,.06); color: #bffef1; box-shadow: inset 2px 0 0 var(--accent); }
+      .t-nav em { color: #2b4d45; font-style: normal; }
+      .t-side .foot { margin-top: 420px; color: #34544c; font-family: "Cascadia Mono", monospace; font-size: 8px; line-height: 1.7; overflow-wrap: anywhere; }
+      .t-main { padding: 18px 22px; background: linear-gradient(rgba(99,245,210,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(99,245,210,.025) 1px, transparent 1px); background-size: 28px 28px; }
+      .t-status { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(99,245,210,.14); color: #4d7168; font-family: "Cascadia Mono", monospace; font-size: 9px; letter-spacing: .08em; }
+      .t-status b { color: #a8e9dc; font-weight: 500; }
+      .t-status .grow { flex: 1; }
+      .t-search { width: 210px; padding: 6px 8px; border: 1px solid rgba(99,245,210,.18); background: #07100d; color: #5f857b; font-family: "Cascadia Mono", monospace; font-size: 9px; }
+      .t-title { display: flex; align-items: baseline; gap: 12px; margin: 18px 0 12px; }
+      .t-title h2 { margin: 0; color: #e3fff9; font-family: "Cascadia Mono", Consolas, monospace; font-size: 25px; font-weight: 500; letter-spacing: -0.04em; }
+      .t-title span { color: #3d655c; font-family: "Cascadia Mono", monospace; font-size: 9px; }
+      .t-section { margin-top: 14px; color: #5b877b; font-family: "Cascadia Mono", monospace; font-size: 8.5px; letter-spacing: .12em; }
+      .t-section span { color: #2d4c44; }
+      .t-list { margin-top: 6px; border-top: 1px solid rgba(99,245,210,.1); }
+      .t-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 110px 80px 12px; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(99,245,210,.08); }
+      .t-row:hover { background: rgba(99,245,210,.035); }
+      .t-thumb { width: 30px; height: 40px; border: 1px solid rgba(99,245,210,.2); background: linear-gradient(150deg, #2d3436, #0a0f0e); position: relative; }
+      .t-thumb::before { content: attr(data-i); position: absolute; left: 2px; bottom: 0; color: rgba(99,245,210,.25); font-size: 13px; }
+      .t-thumb.red { background: linear-gradient(150deg, #8f2a2a, #1b0708); }
+      .t-thumb.magenta { background: linear-gradient(150deg, #6f2856, #160710); }
+      .t-thumb.gray { filter: grayscale(1) brightness(.5); border-style: dashed; }
+      .t-name { overflow: hidden; color: #e5fff9; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+      .t-row.missing .t-name { color: #5b6662; }
+      .t-meta { color: #4f6d65; font-family: "Cascadia Mono", monospace; font-size: 8.5px; }
+      .t-tag { justify-self: end; padding: 2px 6px; border: 1px solid rgba(99,245,210,.2); color: #7db3a5; font-family: "Cascadia Mono", monospace; font-size: 7.5px; letter-spacing: .08em; }
+      .t-row.missing .t-tag { border-color: rgba(255,255,255,.1); color: #555f5c; }
+      .t-arrow { color: #2f5149; font-size: 10px; }
+      .t-detail { display: grid; grid-template-columns: 86px minmax(0, 1fr) 140px; gap: 14px; margin-top: 18px; padding: 14px; border: 1px solid rgba(99,245,210,.12); background: rgba(7,16,13,.85); }
+      .t-detail .big { width: 86px; aspect-ratio: 3/4; background: linear-gradient(150deg, #a72c2c, #260708); border: 1px solid rgba(255,255,255,.14); }
+      .t-detail h3 { margin: 0 0 5px; color: #effffb; font-family: "Cascadia Mono", monospace; font-size: 17px; font-weight: 500; }
+      .t-detail p { margin: 0; color: #587a71; font-family: "Cascadia Mono", monospace; font-size: 8.5px; line-height: 1.6; }
+      .t-detail .tags { display: flex; gap: 5px; margin-top: 9px; }
+      .t-detail .tags span { padding: 2px 5px; border: 1px solid rgba(99,245,210,.18); color: #72a99b; font-family: "Cascadia Mono", monospace; font-size: 7px; }
+      .t-detail .play { align-self: end; padding: 8px 12px; background: var(--accent); color: #06201a; font-family: "Cascadia Mono", monospace; font-size: 9px; font-weight: 700; text-align: center; }
+      .t-detail .stats { display: grid; gap: 8px; align-content: start; color: #6d9288; font-family: "Cascadia Mono", monospace; font-size: 8px; }
+      .t-detail .stats b { display: block; color: #d8fff6; font-size: 18px; font-weight: 500; }
+
+      @media (max-width: 1100px) {
+        body { padding: 18px; }
+        .a-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .c-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>Entropy — три направления</h1>
+      <p>Один и тот же экран библиотеки и один вариант иконки для каждого стиля. Установленные игры — сверху и белым, отсутствующие — ниже и серым. Без «Избранного», «Недавнего» и ручного скана.</p>
+      <div class="icon-row">
+        <div class="icon-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="15" fill="#15191a" stroke="#2b3233"/><path d="M17 16h30v7H17z" fill="#c8ff4d"/><path d="M23 28.5h24v7H23z" fill="#c8ff4d"/><path d="M17 41h30v7H17z" fill="#c8ff4d"/><path d="M17 16h7v32h-7z" fill="#8fbf32"/></svg>
+          <div><b>Broken E</b><span>Archive</span></div>
+        </div>
+        <div class="icon-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="31" fill="#151110" stroke="#3a2b21"/><circle cx="32" cy="32" r="19" fill="none" stroke="#ffb35c" stroke-width="3" stroke-dasharray="76 24" stroke-linecap="round" transform="rotate(-40 32 32)"/><circle cx="32" cy="32" r="12" fill="none" stroke="#ffd6a3" stroke-width="1.5" opacity=".55" stroke-dasharray="20 10"/><circle cx="46" cy="20" r="2" fill="#ffb35c"/><circle cx="49" cy="27" r="1.3" fill="#ffb35c" opacity=".7"/><circle cx="18" cy="44" r="1.5" fill="#ffb35c" opacity=".6"/></svg>
+          <div><b>Vortex</b><span>Cinema</span></div>
+        </div>
+        <div class="icon-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="12" fill="#07110e" stroke="#1d3a32"/><g fill="#63f5d2"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg>
+          <div><b>Pixel dissolve</b><span>Terminal</span></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="concept" id="archive">
+      <div class="concept__label"><b>01 · Archive</b><span>графит, кислотный лайм, редакционная типографика, карточки</span></div>
+      <div class="window archive">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="app">
+          <aside class="a-side">
+            <div class="a-brand">
+              <svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="15" fill="#15191a" stroke="#2b3233"/><path d="M17 16h30v7H17z" fill="#c8ff4d"/><path d="M23 28.5h24v7H23z" fill="#c8ff4d"/><path d="M17 41h30v7H17z" fill="#c8ff4d"/><path d="M17 16h7v32h-7z" fill="#8fbf32"/></svg>
+              <div><b>Entropy</b><span>local library</span></div>
+            </div>
+            <nav class="a-nav">
+              <a class="active"><i></i>Библиотека</a>
+              <a><i></i>Статистика</a>
+              <a><i></i>Настройки</a>
+            </nav>
+            <div class="foot">D:\Games<br />4 установлено · 2 не найдено</div>
+          </aside>
+          <main class="a-main">
+            <div class="a-top"><span>Entropy / archive</span><span class="grow"></span><span>Локальная библиотека</span><div class="a-search">Поиск по библиотеке</div></div>
+            <div class="a-head">
+              <div><h2>Библиотека</h2><p><b>4</b> установлено · <b>2</b> не найдено · 128 ч в играх</p></div>
+              <div class="a-select">По названию⌄</div>
+            </div>
+            <div class="a-group">Установлены <span>04</span></div>
+            <div class="a-grid">
+              <div class="a-card"><div class="a-cover red" data-i="AV"><span class="a-play">▶</span></div><h3>Ashen Vale</h3><p>42,7 ч · вчера</p></div>
+              <div class="a-card"><div class="a-cover magenta" data-i="ND"><span class="a-play">▶</span></div><h3>Neon Drift</h3><p>11,2 ч · 3 дня назад</p></div>
+              <div class="a-card"><div class="a-cover green" data-i="DR"><span class="a-play">▶</span></div><h3>Driftwood</h3><p>6,8 ч · 5 дней назад</p></div>
+              <div class="a-card"><div class="a-cover" data-i="LG"><span class="a-play">▶</span></div><h3>Long Game</h3><p>0 сек · не запускалась</p></div>
+            </div>
+            <div class="a-group missing">Не найдены <span>02</span></div>
+            <div class="a-grid">
+              <div class="a-card missing"><div class="a-cover gray" data-i="СТ"><span class="a-badge">Не найдена</span></div><h3>Стальная Тень</h3><p>18,3 ч · 21 день назад</p></div>
+              <div class="a-card missing"><div class="a-cover gray" data-i="SL"><span class="a-badge">Не найдена</span></div><h3>Signal Lost</h3><p>3,4 ч · месяц назад</p></div>
+            </div>
+            <div class="a-foot"><span>Entropy 0.2</span><span>4 игры на диске</span><span>Каталог: D:\Games</span></div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <section class="concept" id="cinema">
+      <div class="concept__label"><b>02 · Cinema</b><span>крупные обложки, тёплый янтарь, стекло, мягкий свет</span></div>
+      <div class="window cinema">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="c-app">
+          <div class="c-glow"></div><div class="c-noise"></div>
+          <div class="c-top">
+            <div class="c-brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="31" fill="#151110" stroke="#3a2b21"/><circle cx="32" cy="32" r="19" fill="none" stroke="#ffb35c" stroke-width="3" stroke-dasharray="76 24" stroke-linecap="round" transform="rotate(-40 32 32)"/><circle cx="32" cy="32" r="12" fill="none" stroke="#ffd6a3" stroke-width="1.5" opacity=".55" stroke-dasharray="20 10"/></svg>Entropy</div>
+            <div class="grow"></div>
+            <div class="c-nav"><span class="active">Библиотека</span><span>Статистика</span><span>Настройки</span></div>
+          </div>
+          <div class="c-hero">
+            <div class="c-cover"></div>
+            <div class="c-copy">
+              <h2>Ashen Vale</h2>
+              <p>Мрачное фэнтези о страннике, который ищет исчезнувший город. Исследование без маркеров, тихие деревни и лес, который меняется после каждого визита.</p>
+              <div class="c-actions"><span class="c-play">▶ Играть</span><span class="c-ghost">Папка</span><span class="c-ghost">Изменить</span></div>
+            </div>
+            <div class="c-stat"><b>42,7 ч</b><span>в игре</span></div>
+          </div>
+          <div class="c-shelf">
+            <div class="c-shelf-head">Установлены · 04</div>
+            <div class="c-row">
+              <div class="c-card"><div class="c-thumb red" data-i="AV"></div><b>Ashen Vale</b></div>
+              <div class="c-card"><div class="c-thumb magenta" data-i="ND"></div><b>Neon Drift</b></div>
+              <div class="c-card"><div class="c-thumb green" data-i="DR"></div><b>Driftwood</b></div>
+              <div class="c-card"><div class="c-thumb" data-i="LG"></div><b>Long Game</b></div>
+              <div class="c-card"><div class="c-thumb gray" data-i="AP"></div><b>Amber Path</b></div>
+            </div>
+            <div class="c-shelf-head" style="margin-top:18px">Не найдены · 02</div>
+            <div class="c-row">
+              <div class="c-card missing"><div class="c-thumb gray" data-i="СТ"></div><b>Стальная Тень</b></div>
+              <div class="c-card missing"><div class="c-thumb gray" data-i="SL"></div><b>Signal Lost</b></div>
+            </div>
+            <div class="c-note"><b>Почему серые:</b> папка игры не найдена на диске, но статистика и страница сохранены. Можно переподключить путь.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="concept" id="terminal">
+      <div class="concept__label"><b>03 · Terminal</b><span>плотный список, моноширинный ритм, циан, master-detail</span></div>
+      <div class="window terminal">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="grow"></span><span>Entropy</span><span class="grow"></span><span class="win">— □ ×</span></div>
+        <div class="t-app">
+          <aside class="t-side">
+            <div class="t-brand"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="12" fill="#07110e" stroke="#1d3a32"/><g fill="#63f5d2"><rect x="14" y="13" width="30" height="6"/><rect x="14" y="23" width="8" height="6"/><rect x="26" y="23" width="20" height="6" opacity=".82"/><rect x="14" y="33" width="8" height="6"/><rect x="25" y="33" width="9" height="6" opacity=".55"/><rect x="14" y="43" width="30" height="6"/><rect x="49" y="19" width="5" height="5" opacity=".4"/><rect x="52" y="36" width="4" height="4" opacity=".25"/></g></svg><div><b>ENTROPY</b><span>LOCAL LIBRARY</span></div></div>
+            <nav class="t-nav"><a class="active"><em>01</em>Библиотека</a><a><em>02</em>Статистика</a><a><em>03</em>Настройки</a></nav>
+            <div class="foot">ROOT D:\Games<br />GAMES 06<br />INSTALLED 04<br />MISSING 02</div>
+          </aside>
+          <main class="t-main">
+            <div class="t-status"><b>ENTROPY // LIBRARY</b><span>локальный индекс</span><div class="grow"></div><div class="t-search">filter --query</div></div>
+            <div class="t-title"><h2>Игры</h2><span>06 записей · 04 на диске</span></div>
+            <div class="t-section">// INSTALLED <span>04</span></div>
+            <div class="t-list">
+              <div class="t-row"><div class="t-thumb red" data-i="AV"></div><div class="t-name">Ashen Vale</div><div class="t-meta">42,7 ч · вчера</div><div class="t-tag">ON DISK</div><div class="t-arrow">›</div></div>
+              <div class="t-row"><div class="t-thumb magenta" data-i="ND"></div><div class="t-name">Neon Drift</div><div class="t-meta">11,2 ч · 3 дн</div><div class="t-tag">ON DISK</div><div class="t-arrow">›</div></div>
+              <div class="t-row"><div class="t-thumb" data-i="DR"></div><div class="t-name">Driftwood</div><div class="t-meta">6,8 ч · 5 дн</div><div class="t-tag">ON DISK</div><div class="t-arrow">›</div></div>
+              <div class="t-row"><div class="t-thumb" data-i="LG"></div><div class="t-name">Long Game</div><div class="t-meta">0 сек · никогда</div><div class="t-tag">ON DISK</div><div class="t-arrow">›</div></div>
+            </div>
+            <div class="t-section" style="margin-top:18px">// MISSING <span>02</span></div>
+            <div class="t-list">
+              <div class="t-row missing"><div class="t-thumb gray" data-i="СТ"></div><div class="t-name">Стальная Тень</div><div class="t-meta">18,3 ч · 21 дн</div><div class="t-tag">MISSING</div><div class="t-arrow">›</div></div>
+              <div class="t-row missing"><div class="t-thumb gray" data-i="SL"></div><div class="t-name">Signal Lost</div><div class="t-meta">3,4 ч · 31 дн</div><div class="t-tag">MISSING</div><div class="t-arrow">›</div></div>
+            </div>
+            <div class="t-detail">
+              <div class="big"></div>
+              <div><h3>Ashen Vale</h3><p>Grey Lantern · 2024 · v1.3.2</p><p style="margin-top:8px">Последняя сессия: 15 нояб., 42 мин. Всего 63 сессии. Папка: D:\Games\Ashen Vale.</p><div class="tags"><span>RPG</span><span>OPEN WORLD</span><span>ATMOSPHERE</span></div></div>
+              <div class="stats"><div><b>42,7 ч</b>в игре</div><div><b>63</b>сессии</div><div class="play">▶ PLAY</div></div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

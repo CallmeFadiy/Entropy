@@ -18,7 +18,6 @@ pub struct GameCardDto {
     pub last_played: Option<String>,
     pub added_at: String,
     pub status: String,
-    pub favorite: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -34,7 +33,6 @@ pub struct GameDto {
     pub cover_file: Option<String>,
     pub backdrop_file: Option<String>,
     pub accent: Option<String>,
-    pub favorite: bool,
     pub manual_fields: Vec<String>,
 }
 
@@ -134,7 +132,6 @@ pub fn list_games(
                 .as_ref()
                 .map(|installation| status_string(installation.status))
                 .unwrap_or_else(|| "missing".into()),
-            favorite: game.favorite,
         });
     }
     Ok(cards)
@@ -253,14 +250,6 @@ pub fn set_game_cover(
     game.updated_at = now;
     db::update_game(conn, &game)?;
     get_game_page(conn, id, data_dir)
-}
-
-pub fn toggle_favorite(conn: &rusqlite::Connection, id: &str) -> Result<bool, AppError> {
-    let mut game =
-        db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
-    game.favorite = !game.favorite;
-    db::update_game(conn, &game)?;
-    Ok(game.favorite)
 }
 
 pub fn choose_exe(
@@ -394,7 +383,6 @@ fn to_game_dto(game: &Game, data_dir: &Path) -> GameDto {
         cover_file: absolute(game.cover_path.as_deref(), data_dir),
         backdrop_file: absolute(game.backdrop_path.as_deref(), data_dir),
         accent: game.accent.clone(),
-        favorite: game.favorite,
         manual_fields: game.manual_fields.clone(),
     }
 }

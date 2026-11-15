@@ -137,6 +137,20 @@ pub fn migrate(conn: &mut Connection) -> Result<(), DbError> {
     Ok(())
 }
 
+pub fn rewrite_cover_prefix(conn: &Connection, old: &Path, new: &Path) -> Result<u64, DbError> {
+    let old_prefix = old.to_string_lossy();
+    let new_prefix = new.to_string_lossy();
+    let like = format!("{old_prefix}%");
+    let changed = conn.execute(
+        "UPDATE games
+         SET cover_path = replace(cover_path, ?1, ?2),
+             backdrop_path = replace(backdrop_path, ?1, ?2)
+         WHERE cover_path LIKE ?3 OR backdrop_path LIKE ?3",
+        params![old_prefix.as_ref(), new_prefix.as_ref(), like],
+    )?;
+    Ok(changed as u64)
+}
+
 pub fn insert_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
     conn.execute(
         "INSERT INTO games (id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, manual_fields, created_at, updated_at)

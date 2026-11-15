@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   getGame: vi.fn(),
   onGameSize: vi.fn(),
   refreshInstallSize: vi.fn(),
-  toggleFavorite: vi.fn(),
   updateGame: vi.fn(),
   chooseExe: vi.fn(),
   relinkGame: vi.fn(),
@@ -44,7 +43,6 @@ function page(
       coverFile: null,
       backdropFile: null,
       accent: "#d9a441",
-      favorite: false,
       manualFields: [],
     },
     installation: {
@@ -113,7 +111,6 @@ describe("GamePage", () => {
       sessionId: "s2",
       error: null,
     });
-    mocks.toggleFavorite.mockResolvedValue(true);
     mocks.updateGame.mockImplementation(async () => page("installed"));
     mocks.chooseExe.mockImplementation(async () => page("installed"));
   });

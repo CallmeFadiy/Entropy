@@ -1,19 +1,29 @@
 :root {
   color-scheme: dark;
-  --bg: #08090c;
-  --panel: #0f1116;
-  --panel-2: #13161c;
-  --card: #171b22;
-  --text: #eceef2;
-  --muted: #969eaa;
-  --dim: #6b7280;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-2: rgba(255, 255, 255, 0.14);
-  --accent: #d9a441;
-  --danger: #d05a5a;
-  --radius: 14px;
+  --bg: #080711;
+  --panel: #0e0b1a;
+  --panel-2: #120d22;
+  --card: #15102a;
+  --text: #f3edff;
+  --muted: #8b7fa8;
+  --dim: #5c4f75;
+  --missing: #6f6485;
+  --line: rgba(180, 150, 255, 0.15);
+  --line-2: rgba(180, 150, 255, 0.28);
+  --accent: #a78bfa;
+  --accent-2: #f472b6;
+  --accent-3: #60a5fa;
+  --ok: #5fffc8;
+  --danger: #f87171;
+  --radius: 4px;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --display: "Cascadia Mono", "Consolas", "Segoe UI Variable Display", monospace;
+  --mono: "Cascadia Mono", "Consolas", monospace;
+  --grad: linear-gradient(90deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+  --mesh:
+    radial-gradient(520px 340px at 12% 0%, rgba(167, 139, 250, 0.16), transparent 65%),
+    radial-gradient(560px 380px at 88% 8%, rgba(244, 114, 182, 0.12), transparent 65%),
+    radial-gradient(680px 460px at 52% 100%, rgba(96, 165, 250, 0.1), transparent 70%);
 }
 
 * {
@@ -28,10 +38,7 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(900px 500px at 15% -10%, rgba(217, 164, 65, 0.06), transparent 60%),
-    radial-gradient(900px 600px at 90% 0%, rgba(125, 140, 255, 0.05), transparent 55%),
-    var(--bg);
+  background: var(--mesh), var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: 14px;
@@ -57,4 +64,24 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+::selection {
+  background: rgba(167, 139, 250, 0.35);
+  color: #fff;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 139, 250, 0.28) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(167, 139, 250, 0.25);
 }
