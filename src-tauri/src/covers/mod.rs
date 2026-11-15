@@ -3,6 +3,7 @@ pub mod http;
 pub mod icon;
 pub mod local;
 pub mod meta;
+pub mod resolver;
 pub mod steam;
 pub mod store;
 
@@ -14,6 +15,7 @@ pub use meta::{
     is_fresh, legacy_is_fresh, read as read_meta, source_is_newer, write as write_meta, CoverMeta,
     CoverSource,
 };
+pub use resolver::{resolve, ResolveContext, ResolveInput, ResolvedCover};
 pub use steam::{
     appid_from_manifests, appid_from_txt, cached_cover, custom_cover, download_portrait,
     parse_appid_txt, SteamLibraries,
