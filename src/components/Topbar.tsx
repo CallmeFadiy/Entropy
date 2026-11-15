@@ -1,35 +1,46 @@
-import { RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { RefreshCw, X } from "lucide-react";
 
-import { api } from "../api/client";
 import { errorMessage } from "../lib/errors";
+import { useScanStatus } from "../hooks/useScanStatus";
 import { useToasts } from "../hooks/useToasts";
 import { Button } from "./Button";
 
 export function Topbar() {
-  const [scanning, setScanning] = useState(false);
+  const { running, progress, scan, cancel } = useScanStatus();
   const { push } = useToasts();
 
-  async function scan() {
-    setScanning(true);
+  async function start() {
     try {
-      await api.scanLibrary();
+      await scan();
       push("info", "Сканирование запущено");
     } catch (error) {
       push("error", errorMessage(error));
-    } finally {
-      setScanning(false);
     }
   }
+
+  const checked = progress?.checked ?? 0;
+  const total = progress?.total ?? null;
 
   return (
     <header className="topbar">
       <div className="topbar__title">Локальная библиотека</div>
       <div className="topbar__spacer" />
-      <Button variant="ghost" onClick={scan} disabled={scanning}>
-        <RefreshCw size={15} className={scanning ? "spin" : undefined} />
-        {scanning ? "Сканирую" : "Сканировать"}
-      </Button>
+      {running ? (
+        <>
+          <span className="scan-state" aria-live="polite">
+            {total ? `Сканирую ${checked}/${total}` : "Сканирую…"}
+          </span>
+          <Button variant="ghost" onClick={() => void cancel()}>
+            <X size={15} />
+            Отмена
+          </Button>
+        </>
+      ) : (
+        <Button variant="ghost" onClick={() => void start()}>
+          <RefreshCw size={15} />
+          Сканировать
+        </Button>
+      )}
       <div className="avatar" title="Локальный профиль">
         ЛБ
       </div>

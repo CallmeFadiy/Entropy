@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   toggleFavorite: vi.fn(),
   onScanDone: vi.fn(),
   onScanError: vi.fn(),
+  onScanProgress: vi.fn(),
   onOpenGame: vi.fn(),
 }));
 
@@ -57,6 +58,7 @@ describe("App", () => {
     mocks.toggleFavorite.mockResolvedValue(true);
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onScanError.mockResolvedValue(() => undefined);
+    mocks.onScanProgress.mockResolvedValue(() => undefined);
     mocks.onOpenGame.mockResolvedValue(() => undefined);
   });
 

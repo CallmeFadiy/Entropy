@@ -94,6 +94,8 @@ export interface UpdateGamePatch {
   description?: string;
   notes?: string;
   tags?: string[];
+  args?: string;
+  workingDir?: string;
 }
 
 export interface TopGame {

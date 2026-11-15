@@ -222,6 +222,21 @@ fn spawns_ui_unless_mutex_exists() {
 }
 
 #[test]
+fn does_not_spawn_ui_when_return_ui_is_false() {
+    let tmp = tempdir().unwrap();
+    let db_path = seed(tmp.path());
+    let marker = tmp.path().join("ui-marker-off");
+    let mut request = make_request(&db_path, &tmp, "--sleep-ms 100");
+    request.return_ui = false;
+    request.ui_exe = PathBuf::from(env!("CARGO_BIN_EXE_test-ui"));
+
+    let (status, _) = run_tracker(&request, &tmp, "100", Some(&marker));
+    assert!(status.success());
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!marker.exists(), "tracker ignored return_ui=false");
+}
+
+#[test]
 fn writes_pending_journal_when_db_is_locked() {
     let tmp = tempdir().unwrap();
     let db_path = seed(tmp.path());

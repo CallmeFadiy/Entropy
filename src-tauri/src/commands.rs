@@ -69,13 +69,17 @@ pub fn launch_game(
         db::insert_session(&conn, &session)?;
 
         let ui_exe = std::env::current_exe()?;
+        let return_after_game =
+            crate::settings::get_settings(&conn, &state.data_dir, env!("CARGO_PKG_VERSION"))
+                .map(|settings| settings.return_after_game)
+                .unwrap_or(true);
         let request = build_request(
             &state.db_path,
             &session_id,
             &game_id,
             &installation,
             &ui_exe,
-            true,
+            return_after_game,
         );
         let path = write_request_atomic(&state.data_dir.join("requests"), &request)?;
         (session_id, path)
@@ -310,7 +314,10 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
 
         match result {
             Ok(summary) => {
-                let _ = app.emit("scan:done", summary);
+                let _ = app.emit("scan:done", summary.clone());
+                if !summary.errors.is_empty() {
+                    let _ = app.emit("scan:error", summary.errors.join("; "));
+                }
             }
             Err(err) => {
                 let _ = app.emit("scan:error", err.to_string());

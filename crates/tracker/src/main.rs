@@ -105,7 +105,7 @@ fn run(request: LaunchRequest, heartbeat_ms: u64) -> Result<(), TrackerError> {
             if let Err(write_err) = store.finish(&journal) {
                 tracing::error!(error = %write_err, "could not record failed launch");
             }
-            let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, true);
+            let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, true, true);
             return if err.is_elevation() { Ok(()) } else { Err(err) };
         }
     };
@@ -139,7 +139,7 @@ fn run(request: LaunchRequest, heartbeat_ms: u64) -> Result<(), TrackerError> {
                 tracker_pid: Some(std::process::id()),
             };
             let _ = store.finish(&journal);
-            let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, true);
+            let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, true, true);
             return Err(err);
         }
     };
@@ -164,7 +164,7 @@ fn run(request: LaunchRequest, heartbeat_ms: u64) -> Result<(), TrackerError> {
         tracing::error!(error = %err, "could not record finished session");
     }
 
-    let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, false);
+    let _ = ui::maybe_spawn(&request.ui_exe, &request.game_id, false, request.return_ui);
     Ok(())
 }
 

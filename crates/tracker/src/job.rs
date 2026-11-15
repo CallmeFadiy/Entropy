@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::mem::size_of;
 use std::os::windows::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{
@@ -102,10 +102,10 @@ impl Drop for Spawned {
 pub fn spawn(exe: &Path, cwd: &Path, args: &str) -> Result<Spawned, TrackerError> {
     let job = Job::create()?;
 
-    let application = wide(exe.as_os_str());
-    let command_line = format!("\"{}\" {}", exe.display(), args);
+    let application = wide(verbatim(exe).as_os_str());
+    let command_line = format!("\"{}\" {}", verbatim(exe).display(), args);
     let mut command_line: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
-    let current_dir = wide(cwd.as_os_str());
+    let current_dir = wide(verbatim(cwd).as_os_str());
 
     let startup = STARTUPINFOW {
         cb: size_of::<STARTUPINFOW>() as u32,
@@ -212,6 +212,54 @@ impl Spawned {
 
 fn wide(value: &OsStr) -> Vec<u16> {
     value.encode_wide().chain(Some(0)).collect()
+}
+
+fn verbatim(path: &Path) -> PathBuf {
+    if !path.is_absolute() {
+        return path.to_path_buf();
+    }
+    let text = path.to_string_lossy();
+    if text.starts_with(r"\\?\") {
+        path.to_path_buf()
+    } else if let Some(rest) = text.strip_prefix(r"\\") {
+        PathBuf::from(format!(r"\\?\UNC\{rest}"))
+    } else {
+        PathBuf::from(format!(r"\\?\{text}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefixes_absolute_paths() {
+        assert_eq!(
+            verbatim(Path::new(r"D:\Games\Game\Game.exe")),
+            PathBuf::from(r"\\?\D:\Games\Game\Game.exe")
+        );
+    }
+
+    #[test]
+    fn keeps_existing_verbatim_paths() {
+        assert_eq!(
+            verbatim(Path::new(r"\\?\D:\Games\Game.exe")),
+            PathBuf::from(r"\\?\D:\Games\Game.exe")
+        );
+    }
+
+    #[test]
+    fn leaves_relative_paths_alone() {
+        assert_eq!(verbatim(Path::new("Game.exe")), PathBuf::from("Game.exe"));
+    }
+
+    #[test]
+    fn converts_unc_paths() {
+        assert_eq!(
+            verbatim(Path::new(r"\\server\share\Game.exe")),
+            PathBuf::from(r"\\?\UNC\server\share\Game.exe")
+        );
+    }
 }
 
 fn windows_error(operation: &str) -> TrackerError {

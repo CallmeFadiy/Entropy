@@ -282,6 +282,27 @@ fn ambiguous_exe_stores_candidates_and_choice_wins() {
 }
 
 #[test]
+fn ambiguous_exe_choice_survives_rescan() {
+    let tmp = tempdir().unwrap();
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+
+    let dir = create_game(tmp.path(), "Ashen Vale", "Ashen Vale.exe");
+    fs::write(dir.join("AshenVale.exe"), b"other").unwrap();
+    let scan = || ambiguous("Ashen Vale", &dir, &["Ashen Vale.exe", "AshenVale.exe"]);
+    apply_scan(&mut conn, tmp.path(), &[scan()], true, Utc::now()).unwrap();
+    let id = game_id(&conn, "Ashen Vale");
+    apply_exe_choice(&mut conn, &id, &dir.join("AshenVale.exe"), Utc::now()).unwrap();
+    let chosen = installation(&conn, &id);
+
+    apply_scan(&mut conn, tmp.path(), &[scan()], true, Utc::now()).unwrap();
+    let installation = installation(&conn, &id);
+    assert_eq!(installation.status, InstallationStatus::Installed);
+    assert_eq!(installation.exe_path, dir.join("AshenVale.exe"));
+    assert_eq!(installation.fingerprint_strong, chosen.fingerprint_strong);
+}
+
+#[test]
 fn unavailable_root_changes_nothing() {
     let tmp = tempdir().unwrap();
     let mut conn = db::open_in_memory().unwrap();

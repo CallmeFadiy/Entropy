@@ -7,19 +7,39 @@
 
 | Проверка | Команда | Результат |
 |---|---|---|
-| Core: схема, сессии, отпечатки | `cargo test -p antropic-core` | 8 passed |
-| Tracker: запуск, дети, краш, UI, журнал | `cargo test -p antropic-tracker --features test-fixtures` | 5 passed |
-| Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
-| Backend API | `cargo test -p antropic-launcher` | 45 passed (12 + 8 + 6 + 1 + 5 + 1 + 8 + 4) |
-| Frontend | `npm test` | 25 passed |
+| Core: схема, сессии, отпечатки | `cargo test -p antropic-core` | 8 passed (до fix pass; core не менялся) |
+| Tracker: запуск, дети, краш, UI, журнал | `cargo test -p antropic-tracker --features test-fixtures` | 5 passed до fix pass; добавлены `return_ui=false` и unit-тесты `verbatim`, не запускались |
+| Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed до fix pass; не перезапускалось |
+| Backend API | `cargo test -p antropic-launcher` | 45 passed до fix pass; после fix pass не запускалось (нет linker) |
+| Frontend | `npm test` | 28 passed (после fix pass) |
 | Типы | `npm run typecheck` | pass |
 | Сборка фронтенда | `npm run build` | pass |
+
+## Post-review fixes
+
+Ревью нашло 3 Critical и 11 Important. Исправлены Critical 1–3 и Important 1–11; часть проверок требует восстановления toolchain.
+
+- Asset scope: `$LOCALDATA/AntropicLauncher/covers/**`.
+- Ручной exe сохраняется, если файл существует, даже когда повторный `rank()` неоднозначен; отпечаток и версия считаются от фактически закреплённого exe.
+- Ошибки `WalkDir` больше не приводят к `missing`; `complete = !cancel && errors.is_empty()`.
+- `return_after_game` прокинут в `LaunchRequest`; трекер проверяет флаг.
+- Автовозврат ждёт освобождения мьютекса; single-instance фокусирует окно.
+- Long paths: `\\?\`/`UNC` перед `CreateProcessW`.
+- Отпечатки считаются от фактического exe и ограничены корнем; relink выводит корень игры и сбрасывает кэш размера.
+- Прогресс/отмена скана подключены к Topbar; акцент проверяется на контраст 4.5:1.
+- `args`/`working_dir` редактируются и защищаются `manual_install_fields`; невалидный cwd отклоняется до записи.
+- Обложки переимпортируются только при изменении исходника; акцент кэшируется в `accent.txt`.
+- Добавлен полный замер `run_scan` на 500 папках и UI-тест на `game:size`.
+
+Эти изменения **не слинкованы и не проверены** после исчезновения MSVC linker; `cargo check -p antropic-launcher` блокируется build script’ом Tauri. Frontend-тесты (28) и `cargo check` для core/tracker прошли. Rust-тесты fix pass, включая новые, не запускались.
+
 
 ## Замеры
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок (discover + rank) | ≤ 2 с | **101.9 мс** | release, 500 папок, hard links на тестовый exe |
+| Скан 500 папок (discover + rank) | ≤ 2 с | **101.9 мс** | release, 500 папок, hard links; без чтения PE и импорта обложек |
+| Полный скан 500 папок (`run_scan`) | ≤ 2 с | тест добавлен, не запускался | нужен MSVC linker |
 | Холодный старт лаунчера | ≤ 1.5 с | 452 мс (тёплый), 998 мс (первый), 2 566 мс (выброс) | release, `cold_start_ms` |
 | Память UI | ≤ 150 МБ | 206 МБ private / 389 МБ working set | WebView2 tree; цель не достигнута |
 | Память трекера | ≤ 10 МБ | 2.3 МБ бинарник; runtime не замерен | release |
@@ -33,7 +53,7 @@
 | Старт Tauri, заголовок окна | пройден (окно `Antropic Launcher`) |
 | Онбординг и выбор папки | протестирован компонентно; визуально — mock |
 | Скан библиотеки | протестирован в `scan_service` |
-| Missing/relink/duplicate | 8 тестов `scan_apply` |
+| Missing/relink/duplicate | 9 тестов `scan_apply` |
 | Launch: UI закрывается, трекер остаётся, автовозврат | backend + hook tests; реальный GUI-сценарий отложен, чтобы не забирать фокус у активной игры пользователя |
 | Убийство трекера: игра живёт, сессия interrupted | пройден |
 | Длинный путь > 260 символов | пройден |
@@ -55,4 +75,5 @@
   время игры, поэтому на геймплей это не влияет.
 - Установщик не подписан, SmartScreen может предупредить.
 - Установка через NSIS и работа установленной копии ещё не проверены.
-- Во время финальной пересборки в системе исчезли MSVC linker, Windows SDK и Build Tools; последний установщик собран до этого, а единственное изменение после него — no-op cast в DWM-вызове. Для повторной сборки нужно восстановить VS Build Tools с C++ workload.
+- После финальной успешной сборки в системе исчезли MSVC linker, Windows SDK и Build Tools. Последний установщик собран **до** post-review fix pass и не подходит для финальной проверки; для повторной сборки нужно восстановить VS Build Tools с C++ workload.
+- Реальный asset protocol с обложкой, полный `run_scan` на 500 папках и Rust-тесты fix pass не прогонялись. Это первые проверки после восстановления toolchain.

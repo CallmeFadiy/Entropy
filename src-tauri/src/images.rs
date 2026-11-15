@@ -117,8 +117,32 @@ pub fn accent_from_image(img: &DynamicImage) -> String {
     }
 
     let hue = bin as f32 * 30.0 + 15.0;
-    let (red, green, blue) = hsl_to_rgb(hue, 0.70, 0.62);
-    format!("#{red:02x}{green:02x}{blue:02x}")
+    let mut lightness = 0.62_f32;
+    loop {
+        let (red, green, blue) = hsl_to_rgb(hue, 0.70, lightness);
+        let hex = format!("#{red:02x}{green:02x}{blue:02x}");
+        if contrast_ratio(red, green, blue) >= 4.5 || lightness >= 0.86 {
+            return hex;
+        }
+        lightness += 0.02;
+    }
+}
+
+fn contrast_ratio(red: u8, green: u8, blue: u8) -> f32 {
+    let luminance = relative_luminance(red, green, blue);
+    (luminance + 0.05) / (0.004 + 0.05)
+}
+
+fn relative_luminance(red: u8, green: u8, blue: u8) -> f32 {
+    fn channel(value: u8) -> f32 {
+        let value = value as f32 / 255.0;
+        if value <= 0.03928 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
 }
 
 pub fn folder_size(path: &Path) -> u64 {
@@ -222,6 +246,13 @@ mod tests {
         assert!(red > 150, "{hex}");
         assert!(red > green.saturating_add(40), "{hex}");
         assert!(red > blue.saturating_add(40), "{hex}");
+    }
+
+    #[test]
+    fn keeps_blue_accent_readable_on_dark() {
+        let hex = accent_from_image(&solid_image([40, 40, 200]));
+        let (red, green, blue) = rgb(&hex);
+        assert!(contrast_ratio(red, green, blue) >= 4.5, "{hex}");
     }
 
     #[test]

@@ -4,10 +4,10 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::images::{find_local_cover, import_cover};
+use crate::images::{accent_from_image, find_local_cover, import_cover, CoverFiles};
 use crate::scan::apply::{apply_scan, ScannedGame};
 use crate::scan::metadata::{clean_title, read_pe};
-use crate::scan::{discover, rank, ScanError, ScanSummary};
+use crate::scan::{discover_collect, rank, ScanError, ScanSummary};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +26,8 @@ pub fn run_scan(
     mut progress: impl FnMut(ScanProgress),
     now: DateTime<Utc>,
 ) -> Result<ScanSummary, ScanError> {
-    let folders = discover(root)?;
+    let discovery = discover_collect(root)?;
+    let folders = &discovery.folders;
     let total = folders.len() as u32;
     progress(ScanProgress {
         phase: "discover".into(),
@@ -53,16 +54,10 @@ pub fn run_scan(
 
         let chosen = ranked.chosen.clone();
         let pe = chosen.as_ref().and_then(|exe| read_pe(&exe.exe_path));
-        let cover = find_local_cover(&folder.game_dir).and_then(|source| {
-            let out_dir = data_dir.join("covers").join(&folder_name);
-            match import_cover(&source, &out_dir) {
-                Ok(files) => Some(files),
-                Err(err) => {
-                    tracing::warn!(error = %err, "could not import local cover");
-                    None
-                }
-            }
-        });
+        let cover = cover_for(
+            &folder.game_dir,
+            &data_dir.join("covers").join(&folder_name),
+        );
 
         scanned.push(ScannedGame {
             folder_name,
@@ -81,8 +76,9 @@ pub fn run_scan(
         });
     }
 
-    let complete = !cancel.load(Ordering::SeqCst);
-    let summary = apply_scan(conn, root, &scanned, complete, now)?;
+    let complete = !cancel.load(Ordering::SeqCst) && discovery.errors.is_empty();
+    let mut summary = apply_scan(conn, root, &scanned, complete, now)?;
+    summary.errors = discovery.errors;
     progress(ScanProgress {
         phase: "done".into(),
         checked: total,
@@ -107,5 +103,54 @@ fn make_scanned(
         candidates,
         pe,
         cover: None,
+    }
+}
+
+fn cover_for(game_dir: &Path, out_dir: &Path) -> Option<CoverFiles> {
+    let source = find_local_cover(game_dir)?;
+    let cover = out_dir.join("cover.webp");
+    let backdrop = out_dir.join("backdrop.webp");
+    let accent_file = out_dir.join("accent.txt");
+
+    let source_time = std::fs::metadata(&source)
+        .and_then(|metadata| metadata.modified())
+        .ok();
+    let cover_time = std::fs::metadata(&cover)
+        .and_then(|metadata| metadata.modified())
+        .ok();
+
+    if cover.exists()
+        && backdrop.exists()
+        && source_time
+            .zip(cover_time)
+            .map(|(source, cover)| source <= cover)
+            .unwrap_or(false)
+    {
+        let accent = std::fs::read_to_string(&accent_file)
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                image::open(&backdrop)
+                    .ok()
+                    .map(|image| accent_from_image(&image))
+            })
+            .unwrap_or_else(|| "#d9a441".into());
+        return Some(CoverFiles {
+            cover,
+            backdrop,
+            accent,
+        });
+    }
+
+    match import_cover(&source, out_dir) {
+        Ok(files) => {
+            let _ = std::fs::write(&accent_file, &files.accent);
+            Some(files)
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "could not import local cover");
+            None
+        }
     }
 }

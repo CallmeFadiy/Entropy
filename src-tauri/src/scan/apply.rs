@@ -62,6 +62,7 @@ pub fn apply_scan(
 
     let tx = conn.transaction()?;
     let mut summary = ScanSummary::default();
+    let root_key = path_key(root);
     let mut existing = load_existing(&tx)?;
     let mut used: HashSet<String> = HashSet::new();
     let mut seen_dirs: HashSet<String> = HashSet::new();
@@ -113,6 +114,7 @@ pub fn apply_scan(
                     .enumerate()
                     .filter(|(_, entry)| {
                         !used.contains(&entry.installation.id)
+                            && path_is_under(&entry.installation.root_path, &root_key)
                             && !path_is_seen(&entry.installation, &seen_dirs, &seen_paths)
                             && (entry.installation.fingerprint_strong == strong_key
                                 || entry.installation.fingerprint_weak == weak_key)
@@ -134,7 +136,6 @@ pub fn apply_scan(
     }
 
     if complete {
-        let root_key = path_key(root);
         for entry in &existing {
             if used.contains(&entry.installation.id) {
                 continue;
@@ -200,11 +201,6 @@ fn update_existing(
     let manual_game = manual_fields(&entry.game.manual_fields);
     let manual_install = manual_fields(&entry.installation.manual_install_fields);
     let title = title_for(item);
-    let product = item
-        .pe
-        .as_ref()
-        .and_then(|pe| pe.product_name.as_deref())
-        .unwrap_or_default();
 
     if !manual_game.contains("title") && !title.is_empty() {
         entry.game.title = title;
@@ -234,14 +230,39 @@ fn update_existing(
     if let Some(chosen) = &item.chosen {
         if !manual_install.contains("exe_path") {
             entry.installation.exe_path = chosen.exe_path.clone();
-            entry.installation.working_dir = default_working_dir(&entry.installation.exe_path);
+            if !manual_install.contains("working_dir") {
+                entry.installation.working_dir = default_working_dir(&entry.installation.exe_path);
+            }
         }
-        entry.installation.exe_size = Some(chosen.size);
-        entry.installation.version = item.pe.as_ref().and_then(|pe| pe.version.clone());
-        entry.installation.fingerprint_strong =
-            strong(&file_name(&chosen.exe_path), chosen.size, product);
+    }
+
+    let exe_path = entry.installation.exe_path.clone();
+    let exe_exists = !exe_path.as_os_str().is_empty() && exe_path.is_file();
+    if exe_exists {
+        let size = std::fs::metadata(&exe_path)
+            .map(|metadata| metadata.len())
+            .unwrap_or(0);
+        // A manually pinned exe can differ from the scanner's choice, so its
+        // fingerprint and version must come from the file that will actually
+        // be launched.
+        let actual_pe = if item
+            .chosen
+            .as_ref()
+            .is_some_and(|chosen| path_key(&chosen.exe_path) == path_key(&exe_path))
+        {
+            item.pe.clone()
+        } else {
+            read_pe(&exe_path)
+        };
+        let actual_product = actual_pe
+            .as_ref()
+            .and_then(|pe| pe.product_name.as_deref())
+            .unwrap_or_default();
+        entry.installation.exe_size = Some(size);
+        entry.installation.version = actual_pe.as_ref().and_then(|pe| pe.version.clone());
+        entry.installation.fingerprint_strong = strong(&file_name(&exe_path), size, actual_product);
         entry.installation.fingerprint_weak =
-            weak(&file_name(&chosen.exe_path), product, &item.folder_name);
+            weak(&file_name(&exe_path), actual_product, &item.folder_name);
         entry.installation.status = InstallationStatus::Installed;
         entry.installation.launch_candidates.clear();
     } else {
@@ -466,7 +487,13 @@ pub fn apply_exe_choice(
     installation.exe_size = Some(metadata.len());
     installation.version = pe.as_ref().and_then(|info| info.version.clone());
     installation.fingerprint_strong = strong(&file_name(exe_path), metadata.len(), product);
-    installation.fingerprint_weak = weak(&file_name(exe_path), product, &game.title);
+    let folder_name = installation
+        .root_path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    installation.fingerprint_weak = weak(&file_name(exe_path), product, &folder_name);
     installation.launch_candidates.clear();
     installation.manual_install_fields.push("exe_path".into());
     installation

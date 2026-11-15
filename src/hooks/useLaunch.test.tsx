@@ -66,6 +66,23 @@ describe("useLaunch", () => {
     expect(mocks.closeWindow).not.toHaveBeenCalled();
   });
 
+  it("keeps the window open on a tracker timeout", async () => {
+    mocks.launchGame.mockResolvedValue({
+      status: "timeout",
+      sessionId: "s1",
+      error: "tracker did not confirm",
+    });
+    const { result } = renderHook(() => useLaunch("ashen"), { wrapper });
+    await act(async () => {
+      await result.current.launch();
+    });
+    expect(result.current.state).toBe("idle");
+    expect(
+      await screen.findByText("tracker did not confirm"),
+    ).toBeInTheDocument();
+    expect(mocks.closeWindow).not.toHaveBeenCalled();
+  });
+
   it("offers an untracked launch when elevation is required", async () => {
     mocks.launchGame.mockResolvedValue({
       status: "failed",

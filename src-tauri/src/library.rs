@@ -2,7 +2,7 @@ use antropic_core::db;
 use antropic_core::models::{Game, GameStats, Installation, InstallationStatus, Session};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::AppError;
 
@@ -100,6 +100,8 @@ pub struct UpdateGameDto {
     pub description: Option<String>,
     pub notes: Option<String>,
     pub tags: Option<Vec<String>>,
+    pub args: Option<String>,
+    pub working_dir: Option<String>,
 }
 
 pub fn list_games(
@@ -169,6 +171,28 @@ pub fn update_game(
     let mut game =
         db::get_game(conn, id)?.ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
 
+    let mut installation = if patch.args.is_some() || patch.working_dir.is_some() {
+        Some(
+            db::installation_for_game(conn, id)?
+                .ok_or_else(|| AppError::new("not_found", "installation does not exist"))?,
+        )
+    } else {
+        None
+    };
+    let working_dir = match &patch.working_dir {
+        Some(value) => {
+            let path = Path::new(value);
+            if !path.is_dir() {
+                return Err(AppError::new(
+                    "invalid_working_dir",
+                    "working directory does not exist",
+                ));
+            }
+            Some(path.to_path_buf())
+        }
+        None => None,
+    };
+
     if let Some(title) = &patch.title {
         let title = title.trim();
         if title.is_empty() {
@@ -192,6 +216,20 @@ pub fn update_game(
     }
     game.updated_at = now;
     db::update_game(conn, &game)?;
+
+    if let Some(installation) = installation.as_mut() {
+        if let Some(args) = &patch.args {
+            installation.args = args.clone();
+            push_manual(&mut installation.manual_install_fields, "args");
+        }
+        if let Some(path) = working_dir {
+            installation.working_dir = path;
+            push_manual(&mut installation.manual_install_fields, "working_dir");
+        }
+        installation.last_seen_at = Some(now);
+        db::update_installation(conn, installation)?;
+    }
+
     get_game_page(conn, id, data_dir)
 }
 
@@ -276,19 +314,24 @@ pub fn relink_game(
         .file_name()
         .map(|name| name.to_string_lossy())
         .unwrap_or_default();
-    installation.root_path = exe
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| installation.root_path.clone());
+    installation.root_path = infer_game_root(exe);
     installation.exe_path = exe.to_path_buf();
     installation.working_dir = crate::scan::default_working_dir(exe);
     installation.status = InstallationStatus::Installed;
     installation.exe_size = Some(metadata.len());
+    installation.install_size_bytes = None;
+    installation.size_checked_at = None;
     installation.version = pe.as_ref().and_then(|info| info.version.clone());
     installation.fingerprint_strong =
         antropic_core::fingerprint::strong(&exe_name, metadata.len(), product);
+    let folder_name = installation
+        .root_path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
     installation.fingerprint_weak =
-        antropic_core::fingerprint::weak(&exe_name, product, &game.title);
+        antropic_core::fingerprint::weak(&exe_name, product, &folder_name);
     installation.launch_candidates.clear();
     installation.last_seen_at = Some(now);
     push_manual(&mut installation.manual_install_fields, "exe_path");
@@ -312,6 +355,30 @@ fn push_manual(fields: &mut Vec<String>, name: &str) {
     if !fields.iter().any(|field| field == name) {
         fields.push(name.to_string());
     }
+}
+
+fn infer_game_root(exe: &Path) -> PathBuf {
+    let mut directory = exe
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    for _ in 0..3 {
+        let name = directory
+            .file_name()
+            .map(|value| value.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if !matches!(
+            name.as_str(),
+            "win64" | "win32" | "binaries" | "bin" | "x64" | "x86"
+        ) {
+            break;
+        }
+        let Some(parent) = directory.parent() else {
+            break;
+        };
+        directory = parent.to_path_buf();
+    }
+    directory
 }
 
 #[allow(dead_code)]

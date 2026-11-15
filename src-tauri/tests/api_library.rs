@@ -157,6 +157,8 @@ fn update_marks_manual_fields_and_rejects_empty_title() {
         description: Some("description".into()),
         notes: None,
         tags: Some(vec!["RPG".into()]),
+        args: None,
+        working_dir: None,
     };
     let page = update_game(&conn, "g1", &patch, Utc::now(), data.path()).unwrap();
     assert_eq!(page.game.title, "Manual Name");
@@ -177,6 +179,40 @@ fn update_marks_manual_fields_and_rejects_empty_title() {
     )
     .unwrap_err();
     assert_eq!(error.code, "invalid_title");
+}
+
+#[test]
+fn update_args_and_cwd_marks_manual() {
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+    seed(&conn);
+    let data = tempdir().unwrap();
+    let cwd = tempdir().unwrap();
+
+    let patch = UpdateGameDto {
+        args: Some("--windowed".into()),
+        working_dir: Some(cwd.path().to_string_lossy().to_string()),
+        ..Default::default()
+    };
+    let page = update_game(&conn, "g1", &patch, Utc::now(), data.path()).unwrap();
+    let installation = page.installation.unwrap();
+    assert_eq!(installation.args, "--windowed");
+    assert_eq!(installation.working_dir, cwd.path().to_string_lossy());
+    assert!(installation.manual_fields.contains(&"args".into()));
+    assert!(installation.manual_fields.contains(&"working_dir".into()));
+
+    let error = update_game(
+        &conn,
+        "g1",
+        &UpdateGameDto {
+            working_dir: Some("Z:\\does-not-exist".into()),
+            ..Default::default()
+        },
+        Utc::now(),
+        data.path(),
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "invalid_working_dir");
 }
 
 #[test]

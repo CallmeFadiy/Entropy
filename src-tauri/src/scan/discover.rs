@@ -19,7 +19,17 @@ pub struct FolderCandidate {
     pub exes: Vec<DiscoveredExe>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Discovery {
+    pub folders: Vec<FolderCandidate>,
+    pub errors: Vec<String>,
+}
+
 pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
+    Ok(discover_collect(root)?.folders)
+}
+
+pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
     let metadata = std::fs::metadata(root)
         .map_err(|err| ScanError::RootUnavailable(format!("{}: {err}", root.display())))?;
     if !metadata.is_dir() {
@@ -29,10 +39,34 @@ pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
         )));
     }
 
-    let mut folders = Vec::new();
-    for entry in std::fs::read_dir(root)? {
-        let entry = entry?;
-        if !entry.file_type()?.is_dir() {
+    let mut discovery = Discovery::default();
+    let entries = match std::fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(err) => {
+            return Err(ScanError::RootUnavailable(format!(
+                "{}: {err}",
+                root.display()
+            )))
+        }
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(err) => {
+                discovery.errors.push(format!("{}: {err}", root.display()));
+                continue;
+            }
+        };
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(err) => {
+                discovery
+                    .errors
+                    .push(format!("{}: {err}", entry.path().display()));
+                continue;
+            }
+        };
+        if !file_type.is_dir() {
             continue;
         }
         let name = entry.file_name();
@@ -48,8 +82,17 @@ pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
             .into_iter()
             .filter_entry(|entry| !skip_directory(entry))
         {
-            let Ok(entry) = walk else {
-                continue;
+            let entry = match walk {
+                Ok(entry) => entry,
+                Err(err) => {
+                    discovery.errors.push(format!(
+                        "{}: {err}",
+                        err.path()
+                            .map(|path| path.display().to_string())
+                            .unwrap_or_else(|| game_dir.display().to_string())
+                    ));
+                    continue;
+                }
             };
             if !entry.file_type().is_file() {
                 continue;
@@ -65,7 +108,13 @@ pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
             if !is_pe_file(path) {
                 continue;
             }
-            let size = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
+            let size = match entry.metadata() {
+                Ok(metadata) => metadata.len(),
+                Err(err) => {
+                    discovery.errors.push(format!("{}: {err}", path.display()));
+                    0
+                }
+            };
             let depth = entry.depth().saturating_sub(1) as u32;
             exes.push(DiscoveredExe {
                 game_dir: game_dir.clone(),
@@ -77,11 +126,11 @@ pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
 
         if !exes.is_empty() {
             exes.sort_by(|left, right| left.exe_path.cmp(&right.exe_path));
-            folders.push(FolderCandidate { game_dir, exes });
+            discovery.folders.push(FolderCandidate { game_dir, exes });
         }
     }
 
-    folders.sort_by(|left, right| {
+    discovery.folders.sort_by(|left, right| {
         left.game_dir
             .file_name()
             .unwrap_or_default()
@@ -96,7 +145,7 @@ pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
                     .to_lowercase(),
             )
     });
-    Ok(folders)
+    Ok(discovery)
 }
 
 fn skip_directory(entry: &DirEntry) -> bool {

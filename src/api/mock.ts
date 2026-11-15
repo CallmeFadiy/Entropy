@@ -348,6 +348,12 @@ export const mockApi = {
     if (patch.description !== undefined) page.game.description = patch.description;
     if (patch.notes !== undefined) page.game.notes = patch.notes;
     if (patch.tags !== undefined) page.game.tags = patch.tags;
+    if (patch.args !== undefined && page.installation) {
+      page.installation.args = patch.args;
+    }
+    if (patch.workingDir !== undefined && page.installation) {
+      page.installation.workingDir = patch.workingDir;
+    }
     return structuredClone(page);
   },
   async setGameCover(id: string): Promise<GamePage> {

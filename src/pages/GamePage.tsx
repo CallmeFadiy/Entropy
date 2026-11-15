@@ -45,6 +45,8 @@ export function GamePage() {
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
   const [tags, setTags] = useState("");
+  const [args, setArgs] = useState("");
+  const [workingDir, setWorkingDir] = useState("");
   const sizeRequested = useRef<string | null>(null);
 
   useEffect(() => {
@@ -93,6 +95,8 @@ export function GamePage() {
     setDescription(game.description);
     setNotes(game.notes);
     setTags(game.tags.join(", "));
+    setArgs(installation?.args ?? "");
+    setWorkingDir(installation?.workingDir ?? "");
     setEditOpen(true);
   }
 
@@ -108,7 +112,7 @@ export function GamePage() {
   async function saveEdit() {
     setBusy(true);
     try {
-      await api.updateGame(game.id, {
+      const patch: Parameters<typeof api.updateGame>[1] = {
         title,
         description,
         notes,
@@ -116,7 +120,14 @@ export function GamePage() {
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean),
-      });
+      };
+      if (installation && args !== installation.args) {
+        patch.args = args;
+      }
+      if (installation && workingDir !== installation.workingDir) {
+        patch.workingDir = workingDir;
+      }
+      await api.updateGame(game.id, patch);
       setEditOpen(false);
       await reload();
       push("success", "Изменения сохранены");
@@ -436,6 +447,17 @@ export function GamePage() {
         <label className="field">
           <span>Теги через запятую</span>
           <input value={tags} onChange={(event) => setTags(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Аргументы запуска</span>
+          <input value={args} onChange={(event) => setArgs(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Рабочий каталог</span>
+          <input
+            value={workingDir}
+            onChange={(event) => setWorkingDir(event.target.value)}
+          />
         </label>
       </Dialog>
 
