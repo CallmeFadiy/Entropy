@@ -65,6 +65,7 @@ UI полностью закрывается после запуска игры,
 | Миграция данных | пройдена: `%LOCALAPPDATA%\AntropicLauncher` → `%LOCALAPPDATA%\EntropyData`, пути обложек переписаны |
 | Файлы игры не изменяются | пройдено ранее: SHA-256 файлов до/после запуска совпали |
 | Uninstall | приложение удаляется, `%LOCALAPPDATA%\EntropyData` сохраняется |
+| Чистая переустановка | пройдена: smoke-данные и `%TEMP%\antropic-smoke` удалены, приложение открылось на пустом онбординге |
 
 Скриншоты: `docs/verification/onboarding.png`, `library-all.png`,
 `library-final.png`, `game-final.png`, `settings.png`, `stats.png`.
