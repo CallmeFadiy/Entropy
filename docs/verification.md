@@ -2,8 +2,8 @@
 
 Дата: 2026-11-15  
 Ветка: `feat/antropic-launcher`  
-Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 4 494 131 байт (4.29 MiB),
-SHA-256 `844E262777CA9A3BCF6167A2309104E679259508E53453209A52A0A966924C6B`.
+Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 4 496 743 байт (4.29 MiB),
+SHA-256 `E20E178976EB425496888574CF4C409964707DF2BD1EACC98D245C4198AE7B36`.
 
 ## Автоматические тесты
 
@@ -12,7 +12,7 @@ SHA-256 `844E262777CA9A3BCF6167A2309104E679259508E53453209A52A0A966924C6B`.
 | Core: схема, сессии, отпечатки, миграция путей | `cargo test -p antropic-core` | 9 passed |
 | Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 11 passed (4 unit + 7 e2e) |
 | Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
-| Launcher backend | `cargo test -p antropic-launcher` | 115 passed, 2 ignored (perf) |
+| Launcher backend | `cargo test -p antropic-launcher` | 119 passed, 2 ignored (perf) |
 | Perf: 500 папок | `cargo test -p antropic-launcher --release --test perf_scan -- --ignored --nocapture` | 2 passed |
 | Frontend | `npm test` | 41 passed |
 | Типы | `npm run typecheck` | pass |
@@ -29,10 +29,10 @@ Handy, PMS и другие утилиты.
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок: discover + rank | ≤ 2 с | **196.3 мс** | release, 500 папок, hard links |
-| Полный скан 500 папок: `run_scan` | ≤ 2 с | **608.1 мс** | release, PE-чтение, классификатор, БД |
-| Холодный старт | ≤ 1.5 с | **813 мс** тёплый | release, `cold_start_ms`; первый после установки отдельно не замерялся |
-| UI: основной процесс | — | 8.0 МБ private / 34.1 МБ working set | release |
+| Скан 500 папок: discover + rank | ≤ 2 с | **180.6 мс** | release, 500 папок, hard links |
+| Полный скан 500 папок: `run_scan` | ≤ 2 с | **591.3 мс** | release, PE-чтение, классификатор, БД |
+| Холодный старт | ≤ 1.5 с | **750 мс** тёплый | release, `cold_start_ms`; первый после установки отдельно не замерялся |
+| UI: основной процесс | — | 8.0 МБ private / 34.0 МБ working set | release |
 | UI: всё дерево WebView2 | ≤ 150 МБ | не перемерялось после обложек; ранее 219.2 МБ private | цель не достигнута |
 | Трекер: runtime | ≤ 10 МБ | **7.1 МБ working set / ~1 МБ private** | под запущенной игрой |
 | Трекер: CPU | ~0% | **0.0% за 2 с** | ожидание Job Object |
