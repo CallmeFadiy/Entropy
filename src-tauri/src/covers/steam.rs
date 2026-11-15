@@ -325,4 +325,40 @@ mod tests {
         fs::write(tmp.path().join("steam_appid.txt"), "248390\n").unwrap();
         assert_eq!(appid_from_txt(tmp.path()), Some(248390));
     }
+
+    #[test]
+    fn downloads_the_shared_fallback_when_cdn_is_missing() {
+        use super::super::http::HttpError;
+        use image::{ImageFormat, Rgb, RgbImage};
+        use std::io::Cursor;
+        use std::sync::Mutex;
+
+        struct FakeHttp {
+            calls: Mutex<Vec<String>>,
+            png: Vec<u8>,
+        }
+        impl HttpClient for FakeHttp {
+            fn get(&self, url: &str, _max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+                self.calls.lock().unwrap().push(url.to_string());
+                if url.contains("shared.cloudflare.steamstatic.com") {
+                    Ok(self.png.clone())
+                } else {
+                    Err(HttpError::Status(404))
+                }
+            }
+        }
+
+        let mut png = Cursor::new(Vec::new());
+        RgbImage::from_pixel(600, 900, Rgb([120, 30, 90]))
+            .write_to(&mut png, ImageFormat::Png)
+            .unwrap();
+        let http = FakeHttp {
+            calls: Mutex::new(Vec::new()),
+            png: png.into_inner(),
+        };
+
+        let bytes = download_portrait(&http, 248390).unwrap();
+        assert!(image::load_from_memory(&bytes).is_ok());
+        assert_eq!(http.calls.lock().unwrap().len(), 2);
+    }
 }

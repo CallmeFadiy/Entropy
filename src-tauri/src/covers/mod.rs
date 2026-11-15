@@ -4,6 +4,7 @@ pub mod icon;
 pub mod local;
 pub mod meta;
 pub mod steam;
+pub mod store;
 
 pub use artbook::{extract_artbook, find_artbook, ArtbookError};
 pub use http::{HttpClient, HttpError, UreqClient, MAX_IMAGE_BYTES};
@@ -17,3 +18,4 @@ pub use steam::{
     appid_from_manifests, appid_from_txt, cached_cover, custom_cover, download_portrait,
     parse_appid_txt, SteamLibraries,
 };
+pub use store::{parse_search, pick, score, search, search_url, StoreItem};
