@@ -47,15 +47,11 @@ impl Default for UreqClient {
 
 impl HttpClient for UreqClient {
     fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
-        let mut response = self
-            .agent
-            .get(url)
-            .call()
-            .map_err(|err| match err {
-                ureq::Error::StatusCode(code) => HttpError::Status(code),
-                ureq::Error::Timeout(_) => HttpError::Timeout,
-                other => HttpError::Network(other.to_string()),
-            })?;
+        let mut response = self.agent.get(url).call().map_err(|err| match err {
+            ureq::Error::StatusCode(code) => HttpError::Status(code),
+            ureq::Error::Timeout(_) => HttpError::Timeout,
+            other => HttpError::Network(other.to_string()),
+        })?;
 
         if let Some(length) = response
             .headers()

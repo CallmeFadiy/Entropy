@@ -132,6 +132,11 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
             ) {
                 signals.steam_marker = true;
             }
+            if file_name == "steam_appid.txt" && signals.steam_appid.is_none() {
+                signals.steam_appid = std::fs::read_to_string(entry.path())
+                    .ok()
+                    .and_then(|text| crate::covers::steam::parse_appid_txt(&text));
+            }
             let extension = entry
                 .path()
                 .extension()

@@ -78,8 +78,12 @@ pub fn source_is_newer(meta: &CoverMeta, cover: &Path) -> bool {
     let Some(source) = meta.source_path.as_deref() else {
         return false;
     };
-    let source_time = std::fs::metadata(source).and_then(|meta| meta.modified()).ok();
-    let cover_time = std::fs::metadata(cover).and_then(|meta| meta.modified()).ok();
+    let source_time = std::fs::metadata(source)
+        .and_then(|meta| meta.modified())
+        .ok();
+    let cover_time = std::fs::metadata(cover)
+        .and_then(|meta| meta.modified())
+        .ok();
     match (source_time, cover_time) {
         (Some(source_time), Some(cover_time)) => source_time > cover_time,
         _ => false,
@@ -128,8 +132,16 @@ mod tests {
     #[test]
     fn steam_cdn_expires_after_ninety_days() {
         let now = Utc::now();
-        assert!(is_fresh(&meta(CoverSource::SteamCdn, now - Duration::days(89)), now, true));
-        assert!(!is_fresh(&meta(CoverSource::SteamCdn, now - Duration::days(91)), now, true));
+        assert!(is_fresh(
+            &meta(CoverSource::SteamCdn, now - Duration::days(89)),
+            now,
+            true
+        ));
+        assert!(!is_fresh(
+            &meta(CoverSource::SteamCdn, now - Duration::days(91)),
+            now,
+            true
+        ));
     }
 
     #[test]

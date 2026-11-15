@@ -1,5 +1,6 @@
 pub mod http;
 pub mod meta;
+pub mod steam;
 
 pub use http::{HttpClient, HttpError, UreqClient, MAX_IMAGE_BYTES};
 pub use meta::{

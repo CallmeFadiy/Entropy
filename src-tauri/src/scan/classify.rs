@@ -8,6 +8,7 @@ pub struct FolderSignals {
     pub engine_marker: bool,
     pub steam_marker: bool,
     pub data_marker: bool,
+    pub steam_appid: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

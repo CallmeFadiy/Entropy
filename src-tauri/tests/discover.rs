@@ -11,6 +11,18 @@ fn copy_test_exe(dest: &Path) {
 }
 
 #[test]
+fn reads_steam_appid_from_txt() {
+    let root = tempdir().unwrap();
+    let game = root.path().join("Craft The World");
+    fs::create_dir_all(&game).unwrap();
+    copy_test_exe(&game.join("CraftWorld.exe"));
+    fs::write(game.join("steam_appid.txt"), b" 248390\n").unwrap();
+
+    let folders = discover(root.path()).unwrap();
+    assert_eq!(folders[0].signals.steam_appid, Some(248390));
+}
+
+#[test]
 fn discovers_games_with_cyrillic_paths_and_depth() {
     let root = tempdir().unwrap();
     let game = root.path().join("Стальная Тень");
