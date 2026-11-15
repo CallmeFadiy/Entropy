@@ -71,6 +71,10 @@ pub fn import_cover(src: &Path, out_dir: &Path) -> Result<CoverFiles, ImageError
     }
 
     let image = image::open(src)?;
+    import_image(image, out_dir)
+}
+
+pub fn import_image(image: DynamicImage, out_dir: &Path) -> Result<CoverFiles, ImageError> {
     let (width, height) = image.dimensions();
     if width == 0 || height == 0 || width > MAX_INPUT_SIDE || height > MAX_INPUT_SIDE {
         return Err(ImageError::TooLarge);
@@ -234,6 +238,14 @@ mod tests {
         let src = tmp.path().join("cover.png");
         solid_png(&src, 1200, 1200, [200, 40, 40]);
         let out = import_cover(&src, &tmp.path().join("covers/g1")).unwrap();
+        assert_eq!(image::open(&out.cover).unwrap().dimensions(), (600, 800));
+        assert_eq!(image::open(&out.backdrop).unwrap().dimensions(), (64, 64));
+    }
+
+    #[test]
+    fn imports_an_image_as_600x800_webp_and_backdrop_64() {
+        let tmp = tempdir().unwrap();
+        let out = import_image(solid_image([20, 120, 80]), &tmp.path().join("covers/g1")).unwrap();
         assert_eq!(image::open(&out.cover).unwrap().dimensions(), (600, 800));
         assert_eq!(image::open(&out.backdrop).unwrap().dimensions(), (64, 64));
     }

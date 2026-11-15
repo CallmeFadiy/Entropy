@@ -1,9 +1,19 @@
+pub mod artbook;
 pub mod http;
+pub mod icon;
+pub mod local;
 pub mod meta;
 pub mod steam;
 
+pub use artbook::{extract_artbook, find_artbook, ArtbookError};
 pub use http::{HttpClient, HttpError, UreqClient, MAX_IMAGE_BYTES};
+pub use icon::extract_icon;
+pub use local::{find_artwork, find_explicit_cover};
 pub use meta::{
     is_fresh, legacy_is_fresh, read as read_meta, source_is_newer, write as write_meta, CoverMeta,
     CoverSource,
+};
+pub use steam::{
+    appid_from_manifests, appid_from_txt, cached_cover, custom_cover, download_portrait,
+    parse_appid_txt, SteamLibraries,
 };
