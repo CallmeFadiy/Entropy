@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 
 import { api } from "../api/client";
 import type { Settings } from "../api/types";
+import { errorMessage } from "../lib/errors";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
@@ -30,6 +31,8 @@ export function AppShell({ settings }: { settings: Settings }) {
     setRetrying(true);
     try {
       await api.scanLibrary();
+    } catch (error) {
+      setScanError(errorMessage(error));
     } finally {
       setRetrying(false);
     }
