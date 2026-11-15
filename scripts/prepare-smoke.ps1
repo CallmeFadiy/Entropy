@@ -50,6 +50,18 @@ New-Item -ItemType Directory -Force $longDir | Out-Null
 Copy-Item $fixture (Join-Path $longDir "LongGame.exe") -Force
 Set-Content -Path (Join-Path $longDir "UnityPlayer.dll") -Value "" -Encoding ascii
 $missing = New-Game "Missing Later" @("Missing.exe")
+$steamGame = New-Game "Craft The World" @("CraftWorld.exe")
+Set-Content -Path (Join-Path $steamGame "steam_appid.txt") -Value "248390" -Encoding ascii
+$artbookGame = New-Game "Artbook Game" @("ArtbookGame.exe")
+$artbook = Join-Path $artbookGame "Artbook.cbz"
+$staging = Join-Path $env:TEMP "entropy-artbook-stage"
+if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+New-Item -ItemType Directory -Force $staging | Out-Null
+Copy-Item (Join-Path $PSScriptRoot "..\assets\entropy-icon.png") (Join-Path $staging "cover.png") -Force
+$zipPath = Join-Path $artbookGame "Artbook.zip"
+Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath -Force
+Move-Item $zipPath $artbook -Force
+Remove-Item $staging -Recurse -Force
 
 # Deliberate non-games: an installer, a redist folder, a small tool and docs.
 $setup = Join-Path $games "Setup"
@@ -85,4 +97,6 @@ Write-Host "  & target\release\antropic-launcher.exe"
 Write-Host ""
 Write-Host "Then choose '$games' in onboarding. Entropy should index only the"
 Write-Host "game folders, not Setup, _CommonRedist, Tool or Docs."
+Write-Host "'Craft The World' tests the Steam CDN cover (appid 248390);"
+Write-Host "'Artbook Game' tests local CBZ extraction."
 Write-Host "To test missing, move '$ashen' outside '$games' and restart Entropy."

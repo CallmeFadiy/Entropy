@@ -2,8 +2,8 @@
 
 Дата: 2026-11-15  
 Ветка: `feat/antropic-launcher`  
-Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 3 707 356 байт,
-SHA-256 `78543AFA5D172077DB984E596B1B1B859865D577C96902A75955C4B6B2D6DEDB`.
+Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 4 494 131 байт (4.29 MiB),
+SHA-256 `844E262777CA9A3BCF6167A2309104E679259508E53453209A52A0A966924C6B`.
 
 ## Автоматические тесты
 
@@ -12,9 +12,9 @@ SHA-256 `78543AFA5D172077DB984E596B1B1B859865D577C96902A75955C4B6B2D6DEDB`.
 | Core: схема, сессии, отпечатки, миграция путей | `cargo test -p antropic-core` | 9 passed |
 | Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 11 passed (4 unit + 7 e2e) |
 | Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
-| Launcher backend | `cargo test -p antropic-launcher` | 63 passed, 2 ignored (perf) |
+| Launcher backend | `cargo test -p antropic-launcher` | 115 passed, 2 ignored (perf) |
 | Perf: 500 папок | `cargo test -p antropic-launcher --release --test perf_scan -- --ignored --nocapture` | 2 passed |
-| Frontend | `npm test` | 28 passed |
+| Frontend | `npm test` | 41 passed |
 | Типы | `npm run typecheck` | pass |
 | Сборка фронтенда | `npm run build` | pass |
 | Rust-формат и clippy | `cargo fmt --check`, clippy core/tracker/launcher | pass |
@@ -29,14 +29,14 @@ Handy, PMS и другие утилиты.
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок: discover + rank | ≤ 2 с | **180.7 мс** | release, 500 папок, hard links |
-| Полный скан 500 папок: `run_scan` | ≤ 2 с | **557.1 мс** | release, PE-чтение, классификатор, БД |
-| Холодный старт | ≤ 1.5 с | **427 мс** тёплый; **1 491 мс** первый после установки | release, `cold_start_ms` |
-| UI: основной процесс | — | 5.7 МБ private / 29.4 МБ working set | release |
-| UI: всё дерево WebView2 | ≤ 150 МБ | **219.2 МБ private / 399.2 МБ working set** | цель не достигнута |
+| Скан 500 папок: discover + rank | ≤ 2 с | **194.5 мс** | release, 500 папок, hard links |
+| Полный скан 500 папок: `run_scan` | ≤ 2 с | **591.4 мс** | release, PE-чтение, классификатор, БД |
+| Холодный старт | ≤ 1.5 с | **813 мс** тёплый | release, `cold_start_ms`; первый после установки отдельно не замерялся |
+| UI: основной процесс | — | 8.0 МБ private / 34.1 МБ working set | release |
+| UI: всё дерево WebView2 | ≤ 150 МБ | не перемерялось после обложек; ранее 219.2 МБ private | цель не достигнута |
 | Трекер: runtime | ≤ 10 МБ | **7.1 МБ working set / ~1 МБ private** | под запущенной игрой |
 | Трекер: CPU | ~0% | **0.0% за 2 с** | ожидание Job Object |
-| Установщик | ≤ 20 МБ | **3.54 MiB** | NSIS, per-user |
+| Установщик | ≤ 20 МБ | **4.29 MiB** | NSIS, per-user |
 
 UI полностью закрывается после запуска игры, поэтому WebView2 не остаётся на
 время игры; в фоне живёт только трекер.
@@ -48,9 +48,16 @@ UI полностью закрывается после запуска игры,
 | NSIS per-user install | пройден; `%LOCALAPPDATA%\Entropy`, sidecar и uninstall.exe на месте |
 | Ярлыки и иконка | пройдены: `Entropy.lnk` на рабочем столе и в Start Menu, пиксельная `E` |
 | Онбординг | пройден; футер «Офлайн / Без аккаунта / SQLite» удалён |
-| Смешанная папка | пройдена: из 9 папок только 5 игровых; `Setup`, `_CommonRedist`, `Tool`, `Docs` пропущены |
-| Обложка через asset protocol | пройдена: `Ashen Vale` показывает красную обложку из `%LOCALAPPDATA%\EntropyData\covers` |
-| Установленные / отсутствующие | пройдено: 4 установленных белыми сверху, `Ashen Vale` серым в `MISSING` ниже |
+| Смешанная папка | пройдена: из 11 папок проиндексированы 7 игровых; `Setup`, `_CommonRedist`, `Tool`, `Docs` пропущены |
+| Обложка через asset protocol | пройдена: `Ashen Vale` показывает локальную обложку из `%LOCALAPPDATA%\EntropyData\covers` |
+| Steam CDN обложка | пройдена: `Craft The World` (appid 248390) получил официальный портрет 600×800, `meta.json` → `steam_cdn` |
+| Артбук CBZ | пройден: `Artbook Game/Artbook.cbz` дал обложку 600×800, `meta.json` → `artbook` |
+| Согласие на сеть | пройдено: чекбокс в онбординге и одноразовый баннер; при отказе запросов нет |
+| Переключатель обложек | пройден: сохранение `downloadCovers`, кнопка «Обновить все обложки», прогресс в topbar |
+| Источник обложки | пройден: страница `Craft The World` показывает `Обложка: Steam`, кнопка «Обновить обложку» |
+| Ручная обложка | пройдена в Rust-тестах: `manual_fields = ["cover"]` не перезаписывается |
+| Офлайн-режим | пройден в Rust-тестах: при `allow_network = false` HTTP не вызывается |
+| Установленные / отсутствующие | пройдено: установленные белыми сверху, отсутствующие серым `MISSING` ниже |
 | Автоскан | пройден при старте и после смены корня; кнопок ручного скана нет |
 | Удаление «Избранного» и «Недавнего» | пройдено: разделов и звёзд в UI нет |
 | Запуск, close-режим, автовозврат | пройден: UI закрылся, трекер 7.1 МБ, игра 3.7 МБ; после выхода UI вернулся |
@@ -68,16 +75,28 @@ UI полностью закрывается после запуска игры,
 | Чистая переустановка | пройдена: smoke-данные и `%TEMP%\antropic-smoke` удалены, приложение открылось на пустом онбординге |
 
 Скриншоты: `docs/verification/onboarding.png`, `library-all.png`,
-`library-final.png`, `game-final.png`, `settings.png`, `stats.png`.
+`library-final.png`, `game-final.png`, `settings.png`, `stats.png`,
+`cover-onboarding.png`, `cover-settings.png`, `cover-library.png`,
+`cover-game.png`.
+
+Сетевые запросы обложек ограничены `store.steampowered.com`,
+`cdn.cloudflare.steamstatic.com` и `shared.cloudflare.steamstatic.com`.
+Аккаунт, API-ключ, cookies и телеметрия не используются; изображения
+кэшируются локально.
 
 ## Известные ограничения
 
 - Классификатор эвристический: редкая самодельная игра может не распознаться, а
   крупная утилита без известных метаданных — попасть в список. Списки и порог
   находятся в `src-tauri/src/scan/classify.rs`.
+- Обложки эвристические: нечёткое название может не найтись, PDF-артбук без
+  растровых страниц не извлечётся, CBR/RAR не поддерживается. Ручная замена
+  файлом всегда доступна.
+- Steam CDN и Store — внешние сервисы; при смене URL остаётся локальный арт или
+  заглушка.
 - Ручного добавления «это игра» пока нет: это осознанно отложено.
-- UI-память 219.2 МБ private выше цели 150 МБ; это стоимость WebView2, UI
-  закрывается на время игры.
+- UI-память после обложек не перемерялась; ранее дерево WebView2 занимало
+  219.2 МБ private, выше цели 150 МБ. UI закрывается на время игры.
 - Установщик не подписан: SmartScreen может предупредить.
 - Windows 10 не проверялась; целевая машина — Windows 11.
 - Прокрутка 500 карточек не замерялась; скан 500 папок измерен.
