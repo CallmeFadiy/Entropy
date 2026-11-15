@@ -121,3 +121,15 @@ powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
 
 Результаты замеров и ручная матрица — в `docs/verification.md`.
+
+## Android
+
+В `android/` — отдельное нативное приложение для Android на Kotlin и Jetpack
+Compose: библиотека установленных игр, запуск через системный `Intent` и
+статистика через Usage Access. Оно не связано с Windows-версией и не требует
+ПК.
+
+![Библиотека Android](docs/verification/android-library.png)
+
+Сборка, разрешения и ограничения — в `android/README.md`; результаты проверки —
+в `docs/verification/android.md`.
