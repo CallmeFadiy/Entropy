@@ -314,4 +314,5 @@ fn set_cover_imports_and_marks_manual() {
     let cover = page.game.cover_file.unwrap();
     assert!(Path::new(&cover).exists());
     assert!(page.game.manual_fields.contains(&"cover".into()));
+    assert_eq!(page.game.cover_source.as_deref(), Some("manual"));
 }

@@ -36,8 +36,7 @@ pub fn get_settings(
         return_after_game: get_setting(conn, "return_after_game")?
             .map(|value| value != "0")
             .unwrap_or(true),
-        download_covers: get_setting(conn, "download_covers")?
-            .map(|value| value != "0"),
+        download_covers: get_setting(conn, "download_covers")?.map(|value| value != "0"),
         data_dir: data_dir.to_string_lossy().to_string(),
         db_path: data_dir.join("library.db").to_string_lossy().to_string(),
         app_version: app_version.to_string(),

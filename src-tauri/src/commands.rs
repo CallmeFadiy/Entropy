@@ -263,6 +263,9 @@ pub fn set_settings(
     state: State<'_, AppState>,
     patch: SettingsPatchDto,
 ) -> Result<SettingsDto, AppError> {
+    if patch.download_covers == Some(false) {
+        state.covers_cancel.store(true, Ordering::SeqCst);
+    }
     let conn = lock_db(&state)?;
     crate::settings::set_settings(&conn, &patch, &state.data_dir, env!("CARGO_PKG_VERSION"))
 }
@@ -285,6 +288,8 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
     let data_dir = state.data_dir.clone();
     let cancel = state.scan_cancel.clone();
     let running = state.scan_running.clone();
+    let covers_running = state.covers_running.clone();
+    let covers_cancel = state.covers_cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app = app.clone();
 
@@ -310,6 +315,7 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
             )
         })();
 
+        let scan_ok = result.is_ok();
         match result {
             Ok(summary) => {
                 let _ = app.emit("scan:done", summary.clone());
@@ -331,9 +337,57 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
                 let _ = app.emit("scan:error", err.to_string());
             }
         }
+        if scan_ok {
+            crate::covers::worker::start_cover_worker(
+                app.clone(),
+                db_path.clone(),
+                data_dir.clone(),
+                covers_running,
+                covers_cancel,
+                None,
+                false,
+            );
+        }
         running.store(false, Ordering::SeqCst);
     });
 
+    Ok(())
+}
+
+#[tauri::command]
+pub fn refresh_covers(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    start_cover_refresh(&app, &state, None)
+}
+
+#[tauri::command]
+pub fn refresh_cover(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    game_id: String,
+) -> Result<(), AppError> {
+    start_cover_refresh(&app, &state, Some(game_id))
+}
+
+fn start_cover_refresh(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+    game_id: Option<String>,
+) -> Result<(), AppError> {
+    if state.covers_running.load(Ordering::SeqCst) {
+        return Err(AppError::new(
+            "covers_running",
+            "a cover refresh is already running",
+        ));
+    }
+    crate::covers::worker::start_cover_worker(
+        app.clone(),
+        state.db_path.clone(),
+        state.data_dir.clone(),
+        state.covers_running.clone(),
+        state.covers_cancel.clone(),
+        game_id,
+        true,
+    );
     Ok(())
 }
 

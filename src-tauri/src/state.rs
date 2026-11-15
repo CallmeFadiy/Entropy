@@ -14,5 +14,7 @@ pub struct AppState {
     pub initial_route: InitialRoute,
     pub scan_cancel: Arc<AtomicBool>,
     pub scan_running: Arc<AtomicBool>,
+    pub covers_cancel: Arc<AtomicBool>,
+    pub covers_running: Arc<AtomicBool>,
     pub _ui_mutex: UiMutex,
 }

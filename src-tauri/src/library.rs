@@ -33,6 +33,7 @@ pub struct GameDto {
     pub cover_file: Option<String>,
     pub backdrop_file: Option<String>,
     pub accent: Option<String>,
+    pub cover_source: Option<String>,
     pub manual_fields: Vec<String>,
 }
 
@@ -249,6 +250,16 @@ pub fn set_game_cover(
     push_manual(&mut game.manual_fields, "cover");
     game.updated_at = now;
     db::update_game(conn, &game)?;
+    let _ = crate::covers::meta::write(
+        &out_dir,
+        &crate::covers::CoverMeta {
+            schema: 1,
+            source: crate::covers::CoverSource::Manual,
+            checked_at: now,
+            steam_app_id: None,
+            source_path: None,
+        },
+    );
     get_game_page(conn, id, data_dir)
 }
 
@@ -383,8 +394,18 @@ fn to_game_dto(game: &Game, data_dir: &Path) -> GameDto {
         cover_file: absolute(game.cover_path.as_deref(), data_dir),
         backdrop_file: absolute(game.backdrop_path.as_deref(), data_dir),
         accent: game.accent.clone(),
+        cover_source: cover_source(game),
         manual_fields: game.manual_fields.clone(),
     }
+}
+
+fn cover_source(game: &Game) -> Option<String> {
+    let cover = game.cover_path.as_deref()?;
+    let dir = Path::new(cover).parent()?;
+    if let Some(meta) = crate::covers::meta::read(dir) {
+        return Some(meta.source.as_str().to_string());
+    }
+    Some("local".into())
 }
 
 #[allow(dead_code)]

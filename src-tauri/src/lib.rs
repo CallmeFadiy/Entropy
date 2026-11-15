@@ -156,6 +156,8 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
                 initial_route: initial_route.clone(),
                 scan_cancel: Arc::new(AtomicBool::new(false)),
                 scan_running: Arc::new(AtomicBool::new(false)),
+                covers_cancel: Arc::new(AtomicBool::new(false)),
+                covers_running: Arc::new(AtomicBool::new(false)),
                 _ui_mutex: ui_mutex,
             });
             if let Some(window) = app.get_webview_window("main") {
@@ -178,6 +180,8 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::set_settings,
             commands::get_stats,
             commands::scan_library,
+            commands::refresh_covers,
+            commands::refresh_cover,
             commands::refresh_install_size,
             commands::launch_untracked,
             commands::make_backup,

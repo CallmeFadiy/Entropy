@@ -6,6 +6,7 @@ pub mod meta;
 pub mod resolver;
 pub mod steam;
 pub mod store;
+pub mod worker;
 
 pub use artbook::{extract_artbook, find_artbook, ArtbookError};
 pub use http::{HttpClient, HttpError, UreqClient, MAX_IMAGE_BYTES};
@@ -21,3 +22,7 @@ pub use steam::{
     parse_appid_txt, SteamLibraries,
 };
 pub use store::{parse_search, pick, score, search, search_url, StoreItem};
+pub use worker::{
+    load_targets, process_targets, run_worker, start_cover_worker, CoverTarget, CoverUpdated,
+    CoversProgress, CoversSummary,
+};

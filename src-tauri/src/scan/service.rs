@@ -70,6 +70,7 @@ pub fn run_scan(
         let cover = cover_for(
             &folder.game_dir,
             &data_dir.join("covers").join(&folder_name),
+            now,
         );
 
         scanned.push(ScannedGame {
@@ -119,11 +120,18 @@ fn make_scanned(
     }
 }
 
-fn cover_for(game_dir: &Path, out_dir: &Path) -> Option<CoverFiles> {
+fn cover_for(game_dir: &Path, out_dir: &Path, now: DateTime<Utc>) -> Option<CoverFiles> {
     let source = find_local_cover(game_dir)?;
     let cover = out_dir.join("cover.webp");
     let backdrop = out_dir.join("backdrop.webp");
     let accent_file = out_dir.join("accent.txt");
+    let meta = crate::covers::CoverMeta {
+        schema: 1,
+        source: crate::covers::CoverSource::Local,
+        checked_at: now,
+        steam_app_id: None,
+        source_path: Some(source.clone()),
+    };
 
     let source_time = std::fs::metadata(&source)
         .and_then(|metadata| metadata.modified())
@@ -149,6 +157,7 @@ fn cover_for(game_dir: &Path, out_dir: &Path) -> Option<CoverFiles> {
                     .map(|image| accent_from_image(&image))
             })
             .unwrap_or_else(|| "#d9a441".into());
+        let _ = crate::covers::meta::write(out_dir, &meta);
         return Some(CoverFiles {
             cover,
             backdrop,
@@ -159,6 +168,7 @@ fn cover_for(game_dir: &Path, out_dir: &Path) -> Option<CoverFiles> {
     match import_cover(&source, out_dir) {
         Ok(files) => {
             let _ = std::fs::write(&accent_file, &files.accent);
+            let _ = crate::covers::meta::write(out_dir, &meta);
             Some(files)
         }
         Err(err) => {
