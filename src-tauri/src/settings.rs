@@ -10,6 +10,7 @@ pub struct SettingsDto {
     pub root_path: Option<String>,
     pub after_launch: String,
     pub return_after_game: bool,
+    pub download_covers: Option<bool>,
     pub data_dir: String,
     pub db_path: String,
     pub app_version: String,
@@ -21,6 +22,7 @@ pub struct SettingsPatchDto {
     pub root_path: Option<String>,
     pub after_launch: Option<String>,
     pub return_after_game: Option<bool>,
+    pub download_covers: Option<bool>,
 }
 
 pub fn get_settings(
@@ -34,6 +36,8 @@ pub fn get_settings(
         return_after_game: get_setting(conn, "return_after_game")?
             .map(|value| value != "0")
             .unwrap_or(true),
+        download_covers: get_setting(conn, "download_covers")?
+            .map(|value| value != "0"),
         data_dir: data_dir.to_string_lossy().to_string(),
         db_path: data_dir.join("library.db").to_string_lossy().to_string(),
         app_version: app_version.to_string(),
@@ -66,7 +70,20 @@ pub fn set_settings(
             if return_after_game { "1" } else { "0" },
         )?;
     }
+    if let Some(download_covers) = patch.download_covers {
+        put_setting(
+            conn,
+            "download_covers",
+            if download_covers { "1" } else { "0" },
+        )?;
+    }
     get_settings(conn, data_dir, app_version)
+}
+
+pub fn cover_downloads_enabled(conn: &rusqlite::Connection) -> Result<bool, AppError> {
+    Ok(get_setting(conn, "download_covers")?
+        .map(|value| value != "0")
+        .unwrap_or(false))
 }
 
 pub fn validate_root(path: &Path) -> Result<PathBuf, AppError> {

@@ -30,6 +30,7 @@ function settings(rootPath: string | null): Settings {
     rootPath,
     afterLaunch: "close",
     returnAfterGame: true,
+    downloadCovers: null,
     dataDir: "C:\\data",
     dbPath: "C:\\data\\library.db",
     appVersion: "0.1.0",

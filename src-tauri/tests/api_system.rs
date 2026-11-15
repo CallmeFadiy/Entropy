@@ -2,7 +2,7 @@ use antropic_core::db;
 use antropic_core::models::{Game, Installation, InstallationStatus, Session, SessionStatus};
 use antropic_launcher_lib::backup::{ensure_daily_backup, prune_backups};
 use antropic_launcher_lib::settings::{
-    get_settings, set_settings, validate_root, SettingsPatchDto,
+    cover_downloads_enabled, get_settings, set_settings, validate_root, SettingsPatchDto,
 };
 use antropic_launcher_lib::stats::{get_stats, refresh_install_size};
 use chrono::{Duration, Utc};
@@ -95,20 +95,44 @@ fn settings_round_trip_and_validation() {
     assert_eq!(settings.after_launch, "close");
     assert!(settings.return_after_game);
     assert!(settings.root_path.is_none());
+    assert_eq!(settings.download_covers, None);
 
     let root = tempdir().unwrap();
     let patch = SettingsPatchDto {
         root_path: Some(root.path().to_string_lossy().to_string()),
         after_launch: Some("keep".into()),
         return_after_game: Some(false),
+        download_covers: Some(true),
     };
     let saved = set_settings(&conn, &patch, data.path(), "0.1.0").unwrap();
     assert_eq!(saved.after_launch, "keep");
     assert!(!saved.return_after_game);
+    assert_eq!(saved.download_covers, Some(true));
     assert_eq!(
         saved.root_path.as_deref(),
         Some(root.path().to_string_lossy().as_ref())
     );
+}
+
+#[test]
+fn cover_downloads_are_off_until_chosen() {
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+    assert!(!cover_downloads_enabled(&conn).unwrap());
+
+    let patch = SettingsPatchDto {
+        download_covers: Some(false),
+        ..Default::default()
+    };
+    set_settings(&conn, &patch, std::path::Path::new("."), "0.1.0").unwrap();
+    assert!(!cover_downloads_enabled(&conn).unwrap());
+
+    let patch = SettingsPatchDto {
+        download_covers: Some(true),
+        ..Default::default()
+    };
+    set_settings(&conn, &patch, std::path::Path::new("."), "0.1.0").unwrap();
+    assert!(cover_downloads_enabled(&conn).unwrap());
 }
 
 #[test]

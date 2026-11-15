@@ -76,6 +76,7 @@ export interface Settings {
   rootPath: string | null;
   afterLaunch: AfterLaunch;
   returnAfterGame: boolean;
+  downloadCovers: boolean | null;
   dataDir: string;
   dbPath: string;
   appVersion: string;
@@ -85,6 +86,7 @@ export interface SettingsPatch {
   rootPath?: string;
   afterLaunch?: AfterLaunch;
   returnAfterGame?: boolean;
+  downloadCovers?: boolean;
 }
 
 export interface UpdateGamePatch {

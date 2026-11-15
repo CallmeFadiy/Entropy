@@ -245,6 +245,7 @@ let settings: Settings = {
   rootPath: "D:\\Games",
   afterLaunch: "close",
   returnAfterGame: true,
+  downloadCovers: null,
   dataDir: "%LOCALAPPDATA%\\EntropyData",
   dbPath: "%LOCALAPPDATA%\\EntropyData\\library.db",
   appVersion: "0.1.0",
