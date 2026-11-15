@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::images::{accent_from_image, find_local_cover, import_cover, CoverFiles};
 use crate::scan::apply::{apply_scan, ScannedGame};
+use crate::scan::classify::classify;
 use crate::scan::metadata::{clean_title, read_pe};
 use crate::scan::{discover_collect, rank, ScanError, ScanSummary};
 
@@ -53,7 +54,19 @@ pub fn run_scan(
         }
 
         let chosen = ranked.chosen.clone();
-        let pe = chosen.as_ref().and_then(|exe| read_pe(&exe.exe_path));
+        let pe = chosen
+            .as_ref()
+            .and_then(|exe| read_pe(&exe.exe_path))
+            .or_else(|| {
+                ranked
+                    .candidates
+                    .first()
+                    .and_then(|candidate| read_pe(&candidate.path))
+            });
+        if !classify(&folder_name, &folder.exes, &folder.signals, pe.as_ref()).is_game {
+            continue;
+        }
+
         let cover = cover_for(
             &folder.game_dir,
             &data_dir.join("covers").join(&folder_name),

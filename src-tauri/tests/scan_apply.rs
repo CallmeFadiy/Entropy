@@ -31,6 +31,7 @@ fn scanned(folder: &str, game_dir: &Path, exe: &str) -> ScannedGame {
         pe: Some(PeInfo {
             product_name: Some(folder.to_string()),
             company_name: Some("Test Studio".into()),
+            file_description: None,
             version: Some("1.0.0.0".into()),
         }),
         cover: None,

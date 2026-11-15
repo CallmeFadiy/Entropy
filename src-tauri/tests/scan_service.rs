@@ -11,6 +11,7 @@ use tempfile::tempdir;
 fn copy_test_exe(dest: &Path) {
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).unwrap();
+        fs::write(parent.join("UnityPlayer.dll"), b"").unwrap();
     }
     fs::copy(std::env::current_exe().unwrap(), dest).unwrap();
 }

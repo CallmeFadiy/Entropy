@@ -1,10 +1,12 @@
 pub mod apply;
+pub mod classify;
 pub mod discover;
 pub mod metadata;
 pub mod rank;
 pub mod service;
 
 pub use apply::{apply_exe_choice, apply_scan, path_key, ScanSummary, ScannedGame};
+pub use classify::{classify, FolderSignals, Verdict};
 pub use discover::{discover, discover_collect, DiscoveredExe, Discovery, FolderCandidate};
 pub use metadata::{clean_title, default_working_dir, is_pe_file, read_pe, PeInfo};
 pub use rank::{rank, Ranked};

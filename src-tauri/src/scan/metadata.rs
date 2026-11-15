@@ -11,6 +11,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 pub struct PeInfo {
     pub product_name: Option<String>,
     pub company_name: Option<String>,
+    pub file_description: Option<String>,
     pub version: Option<String>,
 }
 
@@ -60,6 +61,7 @@ pub fn read_pe(path: &Path) -> Option<PeInfo> {
         let (lang, codepage) = translation.unwrap_or((0x0409, 0x04b0));
         info.product_name = query_string(&buffer, lang, codepage, "ProductName");
         info.company_name = query_string(&buffer, lang, codepage, "CompanyName");
+        info.file_description = query_string(&buffer, lang, codepage, "FileDescription");
     }
 
     Some(info)

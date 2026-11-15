@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use walkdir::{DirEntry, WalkDir};
 
+use super::classify::FolderSignals;
 use super::metadata::is_pe_file;
 use super::ScanError;
 
@@ -17,6 +18,7 @@ pub struct DiscoveredExe {
 pub struct FolderCandidate {
     pub game_dir: PathBuf,
     pub exes: Vec<DiscoveredExe>,
+    pub signals: FolderSignals,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -80,6 +82,7 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
         }
         let game_dir = entry.path();
         let mut exes = Vec::new();
+        let mut signals = FolderSignals::default();
 
         for walk in WalkDir::new(&game_dir)
             .max_depth(3)
@@ -100,6 +103,47 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
                     continue;
                 }
             };
+            let file_name = entry.file_name().to_string_lossy().to_lowercase();
+            if entry.file_type().is_dir() {
+                if entry.depth() == 1
+                    && matches!(
+                        file_name.as_str(),
+                        "data" | "content" | "assets" | "binaries"
+                    )
+                {
+                    signals.data_marker = true;
+                }
+                continue;
+            }
+            if matches!(
+                file_name.as_str(),
+                "unityplayer.dll" | "ue4game.exe" | "ue5game.exe"
+            ) {
+                signals.engine_marker = true;
+            }
+            if matches!(
+                file_name.as_str(),
+                "steam_api.dll"
+                    | "steam_api64.dll"
+                    | "steam_appid.txt"
+                    | "galaxy.dll"
+                    | "galaxy64.dll"
+                    | "goggame.dll"
+            ) {
+                signals.steam_marker = true;
+            }
+            let extension = entry
+                .path()
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+                .to_lowercase();
+            if matches!(
+                extension.as_str(),
+                "pak" | "assets" | "uasset" | "umap" | "bank" | "bundle" | "ress"
+            ) {
+                signals.data_marker = true;
+            }
             if !entry.file_type().is_file() {
                 continue;
             }
@@ -133,7 +177,11 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
 
         if !exes.is_empty() {
             exes.sort_by(|left, right| left.exe_path.cmp(&right.exe_path));
-            discovery.folders.push(FolderCandidate { game_dir, exes });
+            discovery.folders.push(FolderCandidate {
+                game_dir,
+                exes,
+                signals,
+            });
         }
     }
 

@@ -14,6 +14,7 @@ fn create_500_games(root: &std::path::Path) {
         let game = root.join(format!("Game {index:03}"));
         fs::create_dir_all(&game).unwrap();
         fs::hard_link(&exe, game.join("Game.exe")).unwrap();
+        fs::write(game.join("UnityPlayer.dll"), b"").unwrap();
     }
 }
 
