@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entropy Mobile — все экраны</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080711;
+        --panel: #0e0b1a;
+        --panel-2: #141026;
+        --text: #f3edff;
+        --muted: #b0a3cc;
+        --dim: #8a7ba8;
+        --missing: #9b8fae;
+        --line: rgba(180, 150, 255, 0.16);
+        --line-2: rgba(180, 150, 255, 0.3);
+        --accent: #a78bfa;
+        --accent-2: #f472b6;
+        --accent-3: #60a5fa;
+        --grad: linear-gradient(90deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+        --mesh:
+          radial-gradient(520px 340px at 12% 0%, rgba(167, 139, 250, 0.18), transparent 65%),
+          radial-gradient(560px 380px at 88% 8%, rgba(244, 114, 182, 0.13), transparent 65%),
+          radial-gradient(680px 460px at 52% 100%, rgba(96, 165, 250, 0.11), transparent 70%);
+        --mono: "Cascadia Mono", "Consolas", monospace;
+        --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+        font-family: var(--sans);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--text); }
+      body { padding: 34px; background: var(--mesh), var(--bg); }
+      .head { max-width: 1240px; margin: 0 auto 30px; }
+      .head h1 { margin: 0 0 8px; font-family: var(--display); font-size: 29px; font-weight: 600; letter-spacing: -0.04em; }
+      .head p { margin: 0; max-width: 860px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+      .head b { color: var(--text); font-weight: 600; }
+      .phones { display: grid; grid-template-columns: repeat(3, 390px); gap: 34px 26px; justify-content: center; align-items: start; }
+      .slot { min-width: 0; }
+      .slot__label { display: flex; align-items: baseline; gap: 8px; margin: 0 0 9px 4px; }
+      .slot__label b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+      .slot__label span { color: var(--dim); font-size: 11px; }
+      .phone {
+        position: relative;
+        width: 390px;
+        height: 844px;
+        padding: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 44px;
+        background: #16121f;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+      }
+      .screen {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 35px;
+        background: var(--mesh), var(--bg);
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+        padding: 0 24px;
+        color: #ddd4ef;
+        font-family: var(--mono);
+        font-size: 11px;
+        flex: none;
+      }
+      .status .sig { display: flex; align-items: center; gap: 5px; color: #b9acd2; font-size: 9px; letter-spacing: 0.02em; }
+      .status .sig i { display: block; width: 13px; height: 8px; border: 1px solid currentColor; border-radius: 2px; position: relative; }
+      .status .sig i::after { content: ""; position: absolute; inset: 2px; right: 4px; background: currentColor; }
+      .status .battery { width: 18px; height: 9px; border: 1px solid currentColor; border-radius: 2px; position: relative; }
+      .status .battery::after { content: ""; position: absolute; inset: 2px; right: 3px; background: currentColor; }
+      .app { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+      .app-head { padding: 4px 18px 12px; flex: none; }
+      .brand { display: flex; align-items: center; gap: 9px; }
+      .mark { display: grid; grid-template-columns: repeat(3, 4px); grid-template-rows: repeat(3, 4px); gap: 2px; width: 31px; height: 31px; place-content: center; border: 1px solid var(--line-2); border-radius: 6px; background: #0d0a18; box-shadow: inset 0 0 16px rgba(167, 139, 250, 0.12); }
+      .mark span { width: 4px; height: 4px; border-radius: 1px; background: var(--grad); }
+      .brand b { font-family: var(--mono); font-size: 13px; letter-spacing: 0.12em; }
+      .brand small { display: block; margin-top: 2px; color: var(--dim); font-family: var(--mono); font-size: 7px; letter-spacing: 0.16em; }
+      .head-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+      .head-row h2 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; letter-spacing: -0.04em; }
+      .head-row .grow { flex: 1; }
+      .icon-btn { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: rgba(14, 11, 26, 0.72); color: var(--muted); }
+      .sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+      .sub b { color: var(--text); font-weight: 600; }
+      .searchbar { display: flex; align-items: center; gap: 9px; margin: 12px 18px 4px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: #090613; color: var(--dim); font-family: var(--mono); font-size: 11px; flex: none; }
+      .searchbar .dot { width: 8px; height: 8px; border: 1px solid var(--dim); border-radius: 50%; }
+      .content { flex: 1; min-height: 0; overflow: hidden; padding: 4px 18px 12px; }
+      .group { display: flex; align-items: center; gap: 8px; margin: 12px 0 9px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+      .group span { color: var(--dim); }
+      .group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 12px; }
+      .card { min-width: 0; }
+      .cover { position: relative; overflow: hidden; aspect-ratio: 3 / 4; border: 1px solid var(--line-2); border-radius: 7px; background: #15102a; }
+      .cover::before { content: attr(data-i); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: rgba(255, 255, 255, 0.24); font-family: var(--display); font-size: 46px; font-weight: 700; letter-spacing: -0.08em; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.45); }
+      .cover.red { background: linear-gradient(155deg, #a72c3c, #24070c 78%); }
+      .cover.teal { background: linear-gradient(155deg, #2c6b5a, #071410 78%); }
+      .cover.violet { background: linear-gradient(155deg, #613d9e, #130b22 78%); }
+      .cover.blue { background: linear-gradient(155deg, #35638f, #08111c 78%); }
+      .cover.green { background: linear-gradient(155deg, #5d7a35, #101506 78%); }
+      .cover.gray { filter: grayscale(1) brightness(0.55); border-style: dashed; border-color: var(--line); background: #17141f; }
+      .tag { position: absolute; top: 7px; left: 7px; padding: 2px 5px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 2px; background: rgba(8, 7, 17, 0.74); color: #d8ccf4; font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em; }
+      .card.missing .tag { color: var(--missing); border-color: var(--line); }
+      .card h3 { margin: 7px 0 0; overflow: hidden; color: var(--text); font-family: var(--mono); font-size: 14px; font-weight: 500; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+      .card p { margin: 2px 0 0; color: var(--muted); font-family: var(--mono); font-size: 10px; }
+      .card.missing h3 { color: var(--missing); font-weight: 400; }
+      .card.missing p { color: var(--dim); }
+      .nav { display: flex; justify-content: space-around; align-items: center; height: 64px; padding: 4px 10px 7px; border-top: 1px solid var(--line); background: rgba(8, 7, 17, 0.92); backdrop-filter: blur(10px); flex: none; }
+      .nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; text-decoration: none; }
+      .nav a i { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid currentColor; border-radius: 4px; font-style: normal; font-size: 11px; }
+      .nav a.active { color: var(--accent); }
+      .nav a.active i { border-color: rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.1); }
+      .home { height: 18px; flex: none; display: grid; place-items: center; }
+      .home::after { content: ""; width: 116px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.28); }
+      .panel { border: 1px solid var(--line); border-radius: 8px; background: rgba(14, 11, 26, 0.76); }
+      .btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 7px; background: rgba(167, 139, 250, 0.04); color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; }
+      .btn.primary { background: var(--grad); border: 0; color: #120a20; font-weight: 700; }
+      .btn.block { width: 100%; }
+      .muted { color: var(--muted); }
+      .dim { color: var(--dim); }
+      .mono { font-family: var(--mono); }
+
+      /* pairing */
+      .pair-wrap { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 0 24px 20px; }
+      .pair-mark { display: grid; grid-template-columns: repeat(3, 8px); grid-template-rows: repeat(3, 8px); gap: 3px; width: 58px; height: 58px; place-content: center; border: 1px solid var(--line-2); border-radius: 11px; background: #0d0a18; margin-bottom: 21px; }
+      .pair-mark span { width: 8px; height: 8px; border-radius: 2px; background: var(--grad); }
+      .pair-wrap h1 { margin: 0; font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.08; letter-spacing: -0.05em; }
+      .pair-wrap h1 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .pair-wrap > p { margin: 11px 0 20px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+      .pc { display: flex; align-items: center; gap: 11px; padding: 13px; }
+      .pc .pc-icon { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line-2); border-radius: 7px; color: var(--accent); font-family: var(--mono); font-size: 10px; }
+      .pc b { display: block; font-size: 12.5px; font-weight: 600; }
+      .pc small { display: block; margin-top: 2px; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+      .pc .ok { margin-left: auto; color: #79e6b6; font-family: var(--mono); font-size: 9px; }
+      .pair-wrap .btn { margin-top: 12px; }
+      .pair-note { margin-top: 13px; color: var(--dim); font-size: 10.5px; line-height: 1.55; text-align: center; }
+      .pair-foot { margin-top: auto; padding-top: 22px; text-align: center; }
+      .pair-foot a { color: var(--dim); font-family: var(--mono); font-size: 9px; text-decoration: underline; text-underline-offset: 3px; }
+
+      /* game detail */
+      .back { display: flex; align-items: center; gap: 6px; padding: 3px 0 12px; color: var(--dim); font-family: var(--mono); font-size: 10px; }
+      .hero { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: end; }
+      .hero .cover { aspect-ratio: 3 / 4; border-radius: 8px; box-shadow: 0 15px 34px rgba(0, 0, 0, 0.5); }
+      .hero h1 { margin: 0; font-family: var(--display); font-size: 25px; font-weight: 600; line-height: 1.06; letter-spacing: -0.04em; }
+      .hero .studio { margin-bottom: 5px; color: var(--dim); font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+      .hero .meta { margin-top: 6px; color: var(--muted); font-family: var(--mono); font-size: 10px; }
+      .hero .pill { display: inline-flex; margin-top: 8px; padding: 3px 6px; border: 1px solid rgba(121, 230, 182, 0.3); border-radius: 2px; color: #79e6b6; font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em; }
+      .hero .actions { display: flex; gap: 7px; margin-top: 12px; }
+      .hero .actions .btn { flex: 1; min-height: 38px; font-size: 9px; }
+      .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 17px 0 0; }
+      .stat { padding: 10px 8px; text-align: center; }
+      .stat b { display: block; color: var(--text); font-family: var(--mono); font-size: 16px; font-weight: 500; }
+      .stat span { display: block; margin-top: 3px; color: var(--dim); font-family: var(--mono); font-size: 8.5px; }
+      .section { margin-top: 17px; }
+      .section h3 { margin: 0 0 7px; color: var(--dim); font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+      .section p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+      .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+      .chips span { padding: 3px 6px; border: 1px solid var(--line); border-radius: 2px; color: var(--muted); font-family: var(--mono); font-size: 7.5px; }
+      .session { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 9px; }
+      .session b { color: var(--text); font-weight: 500; }
+      .session .ok { color: #79e6b6; font-size: 8px; }
+      .game-actions { margin-top: auto; padding-top: 14px; }
+
+      /* stats */
+      .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 13px; }
+      .summary .stat { padding: 12px 10px; text-align: left; }
+      .summary .stat b { font-size: 20px; }
+      .bars { margin-top: 9px; }
+      .bar-row { margin: 10px 0; }
+      .bar-label { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+      .bar-label b { overflow: hidden; color: var(--text); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+      .bar-label span { flex: none; color: var(--dim); font-family: var(--mono); font-size: 8.5px; }
+      .bar { height: 4px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: rgba(167, 139, 250, 0.1); }
+      .bar i { display: block; height: 100%; border-radius: inherit; background: var(--grad); }
+
+      /* settings */
+      .settings { display: flex; flex-direction: column; gap: 9px; margin-top: 7px; }
+      .setting { display: flex; align-items: center; gap: 11px; padding: 12px; }
+      .setting .ico { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 6px; color: var(--accent); font-family: var(--mono); font-size: 9px; }
+      .setting b { display: block; font-size: 13px; font-weight: 500; }
+      .setting small { display: block; margin-top: 2px; color: var(--dim); font-family: var(--mono); font-size: 9.5px; }
+      .setting .val { margin-left: auto; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+      .setting .switch { margin-left: auto; width: 34px; height: 18px; padding: 2px; border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 99px; background: rgba(167, 139, 250, 0.15); }
+      .setting .switch i { display: block; width: 12px; height: 12px; margin-left: 16px; border-radius: 50%; background: var(--accent); }
+      .settings-title { margin: 17px 0 0; color: var(--dim); font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+      .settings-title:first-child { margin-top: 2px; }
+      .about { padding: 13px; }
+      .about b { font-family: var(--mono); font-size: 11px; }
+      .about p { margin: 4px 0 0; color: var(--dim); font-size: 10px; line-height: 1.5; }
+
+      /* search */
+      .search-input { display: flex; align-items: center; gap: 8px; margin: 4px 18px 6px; padding: 11px 11px; border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 8px; background: #090613; color: var(--text); font-size: 12px; flex: none; }
+      .search-input .cursor { display: inline-block; width: 1px; height: 13px; background: var(--accent); }
+      .results { padding: 3px 18px; }
+      .result { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+      .result .thumb { width: 34px; height: 45px; flex: none; border-radius: 3px; border: 1px solid var(--line-2); }
+      .result b { display: block; font-size: 12px; font-weight: 500; }
+      .result small { display: block; margin-top: 2px; color: var(--dim); font-family: var(--mono); font-size: 8.5px; }
+      .result .arrow { margin-left: auto; color: var(--dim); font-size: 12px; }
+
+      /* bottom sheet */
+      .dim-bg { position: absolute; inset: 0; z-index: 4; background: rgba(4, 3, 9, 0.64); }
+      .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 12px 20px 22px; border-top: 1px solid var(--line-2); border-radius: 18px 18px 0 0; background: #0e0b1a; box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.55); }
+      .grabber { width: 38px; height: 4px; margin: 0 auto 15px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); }
+      .sheet h3 { margin: 0 0 4px; font-family: var(--display); font-size: 19px; font-weight: 600; }
+      .sheet p { margin: 0 0 10px; color: var(--dim); font-size: 11px; }
+      .option { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+      .option.active { color: var(--text); }
+      .option .check { width: 17px; height: 17px; margin-left: auto; border: 1px solid var(--line-2); border-radius: 50%; }
+      .option.active .check { border-color: var(--accent); background: radial-gradient(circle at center, var(--accent) 0 4px, transparent 5px); }
+
+      /* empty */
+      .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+      .empty .glyph { display: grid; width: 64px; height: 64px; place-items: center; margin-bottom: 16px; border: 1px solid rgba(244, 114, 182, 0.35); border-radius: 12px; background: rgba(244, 114, 182, 0.07); color: var(--accent-2); font-family: var(--mono); font-size: 15px; }
+      .empty h2 { margin: 0; font-family: var(--display); font-size: 23px; font-weight: 600; letter-spacing: -0.04em; }
+      .empty p { margin: 8px 0 18px; max-width: 250px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .empty .btn { min-width: 170px; }
+      .empty .hint { margin-top: 12px; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+    </style>
+  </head>
+  <body>
+    <header class="head">
+      <h1>Entropy Mobile — все меню и экраны</h1>
+      <p>
+        Мобильная версия в стиле <b>Terminal+</b>: крупный текст, две колонки карточек,
+        нижняя навигация и touch-цели не меньше 42 px. Это шаблон companion-версии:
+        библиотека, статистика и настройки; запуск игры — отдельное решение.
+      </p>
+    </header>
+
+    <div class="phones">
+      <div class="slot">
+        <div class="slot__label"><b>01 · Подключение</b><span>первый запуск / поиск ПК</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="pair-wrap">
+            <div class="pair-mark"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <h1>Entropy<br /><em>на телефоне</em></h1>
+            <p>Подключитесь к компьютеру в той же Wi-Fi сети. Библиотека, обложки и статистика останутся на вашем ПК.</p>
+            <div class="panel pc"><div class="pc-icon">PC</div><div><b>DESKTOP-ENTROPY</b><small>192.168.1.42 · локальная сеть</small></div><span class="ok">●</span></div>
+            <button class="btn primary block">Подключиться</button>
+            <div class="pair-note">Не нашли компьютер? Убедитесь, что Entropy открыта на ПК и устройства в одной сети.</div>
+            <div class="pair-foot"><a href="#">Ввести адрес вручную</a></div>
+          </div>
+          <div class="home"></div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>02 · Библиотека</b><span>основной экран · 2 колонки</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head">
+              <div class="brand"><div class="mark"><span></span><span></span><span></span><span></span><span></span><span></span></div><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div>
+              <div class="head-row"><div><h2>Библиотека</h2><p class="sub"><b>5</b> установлено · <b>2</b> не найдено</p></div><div class="grow"></div><button class="icon-btn">⌕</button><button class="icon-btn">≡</button></div>
+            </div>
+            <div class="searchbar"><span class="dot"></span> Поиск по библиотеке</div>
+            <div class="content">
+              <div class="group">Установлены <span>05</span></div>
+              <div class="grid">
+                <article class="card"><div class="cover red" data-i="AV"><span class="tag">НА ДИСКЕ</span></div><h3>Ashen Vale</h3><p>42,7 ч · вчера</p></article>
+                <article class="card"><div class="cover teal" data-i="CW"><span class="tag">НА ДИСКЕ</span></div><h3>Craft The World</h3><p>18,2 ч · 3 дня</p></article>
+                <article class="card"><div class="cover violet" data-i="ND"><span class="tag">НА ДИСКЕ</span></div><h3>Neon Drift</h3><p>11,2 ч · 5 дней</p></article>
+                <article class="card"><div class="cover blue" data-i="AG"><span class="tag">НА ДИСКЕ</span></div><h3>Artbook Game</h3><p>0 сек · никогда</p></article>
+              </div>
+              <div class="group">Не найдены <span>02</span></div>
+              <div class="grid">
+                <article class="card missing"><div class="cover gray" data-i="СТ"><span class="tag">НЕ НАЙДЕНА</span></div><h3>Стальная Тень</h3><p>18,3 ч · 21 день</p></article>
+                <article class="card missing"><div class="cover gray" data-i="SL"><span class="tag">НЕ НАЙДЕНА</span></div><h3>Signal Lost</h3><p>3,4 ч · месяц</p></article>
+              </div>
+            </div>
+            <div class="nav"><a class="active"><i>▤</i>Библиотека</a><a><i>▥</i>Статистика</a><a><i>⚙</i>Настройки</a></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>03 · Игра</b><span>детали, статистика, действия</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="content">
+              <div class="back">← Библиотека</div>
+              <div class="hero">
+                <div class="cover teal" data-i="CW"></div>
+                <div><div class="studio">GREY LANTERN · 2024</div><h1>Craft The World</h1><div class="meta">ПК · локальная библиотека</div><span class="pill">● НА ДИСКЕ</span></div>
+              </div>
+              <div class="stat-row panel">
+                <div class="stat"><b>18,2 ч</b><span>ВСЕГО</span></div>
+                <div class="stat"><b>24</b><span>СЕССИИ</span></div>
+                <div class="stat"><b>3 дн</b><span>ЗАПУСК</span></div>
+              </div>
+              <div class="section"><h3>Об игре</h3><p>Стратегия о гномах, строительстве и выживании в подземельях. Обложка и метаданные приходят с ПК.</p><div class="chips"><span>СТРАТЕГИЯ</span><span>ВЫЖИВАНИЕ</span><span>ПЕСОЧНИЦА</span></div></div>
+              <div class="section"><h3>Последние сессии</h3><div class="session"><span><b>15 нояб.</b> · 42 мин</span><span class="ok">ЗАВЕРШЕНА</span></div><div class="session"><span><b>12 нояб.</b> · 1,2 ч</span><span class="ok">ЗАВЕРШЕНА</span></div></div>
+              <div class="game-actions"><button class="btn primary block">Открыть на ПК →</button><button class="btn block" style="margin-top:7px">Показать обложку</button></div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>04 · Поиск</b><span>поиск и результаты</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head"><div class="head-row" style="margin-top:0"><button class="icon-btn">←</button><h2 style="font-size:22px">Поиск</h2></div></div>
+            <div class="search-input">craft<span class="cursor"></span><span style="margin-left:auto;color:var(--dim)">×</span></div>
+            <div class="results">
+              <div class="result"><div class="thumb cover teal" data-i="CW"></div><div><b>Craft The World</b><small>УСТАНОВЛЕНА · 18,2 ч</small></div><span class="arrow">›</span></div>
+              <div class="result"><div class="thumb cover gray" data-i="CT"></div><div><b>Стальная Тень</b><small>НЕ НАЙДЕНА · 18,3 ч</small></div><span class="arrow">›</span></div>
+              <div class="result"><div class="thumb cover violet" data-i="ND"></div><div><b>Neon Drift</b><small>УСТАНОВЛЕНА · 11,2 ч</small></div><span class="arrow">›</span></div>
+            </div>
+            <div class="nav"><a class="active"><i>▤</i>Библиотека</a><a><i>▥</i>Статистика</a><a><i>⚙</i>Настройки</a></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>05 · Статистика</b><span>сводка и топ игр</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head"><div class="head-row" style="margin-top:0"><div><h2>Статистика</h2><p class="sub">за всё время · с ПК</p></div><div class="grow"></div><button class="icon-btn">↻</button></div></div>
+            <div class="content">
+              <div class="summary">
+                <div class="stat panel"><b>84 ч</b><span>В ИГРАХ</span></div>
+                <div class="stat panel"><b>5</b><span>ИГР</span></div>
+                <div class="stat panel"><b>127</b><span>СЕССИЙ</span></div>
+                <div class="stat panel"><b>14 мин</b><span>СРЕДНЕЕ</span></div>
+              </div>
+              <div class="section"><h3>Топ по времени</h3><div class="bars">
+                <div class="bar-row"><div class="bar-label"><b>Ashen Vale</b><span>42,7 ч</span></div><div class="bar"><i style="width:100%"></i></div></div>
+                <div class="bar-row"><div class="bar-label"><b>Craft The World</b><span>18,2 ч</span></div><div class="bar"><i style="width:43%"></i></div></div>
+                <div class="bar-row"><div class="bar-label"><b>Neon Drift</b><span>11,2 ч</span></div><div class="bar"><i style="width:26%"></i></div></div>
+                <div class="bar-row"><div class="bar-label"><b>Стальная Тень</b><span>18,3 ч</span></div><div class="bar"><i style="width:43%;opacity:.45"></i></div></div>
+              </div></div>
+              <div class="section"><h3>Последние сессии</h3><div class="session"><span><b>Ashen Vale</b> · 42 мин</span><span class="ok">ЗАВЕРШЕНА</span></div><div class="session"><span><b>Craft The World</b> · 1,2 ч</span><span class="ok">ЗАВЕРШЕНА</span></div></div>
+            </div>
+            <div class="nav"><a><i>▤</i>Библиотека</a><a class="active"><i>▥</i>Статистика</a><a><i>⚙</i>Настройки</a></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>06 · Настройки</b><span>подключение, данные, о программе</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head"><div class="head-row" style="margin-top:0"><div><h2>Настройки</h2><p class="sub">локально и без аккаунта</p></div></div></div>
+            <div class="content">
+              <div class="settings">
+                <div class="settings-title">Подключение</div>
+                <div class="setting panel"><div class="ico">PC</div><div><b>DESKTOP-ENTROPY</b><small>192.168.1.42 · Wi-Fi</small></div><span class="val">● онлайн</span></div>
+                <div class="setting panel"><div class="ico">↻</div><div><b>Обновить библиотеку</b><small>последняя синхронизация: 2 мин назад</small></div><span class="val">›</span></div>
+                <div class="settings-title">Приложение</div>
+                <div class="setting panel"><div class="ico">Aa</div><div><b>Размер текста</b><small>Terminal+ · крупный</small></div><span class="val">14.5 px</span></div>
+                <div class="setting panel"><div class="ico">◐</div><div><b>Тема</b><small>Iris · тёмная</small></div><span class="switch"><i></i></span></div>
+                <div class="setting panel"><div class="ico">⌁</div><div><b>Уведомления</b><small>только о завершении игры</small></div><span class="switch"><i></i></span></div>
+                <div class="settings-title">О программе</div>
+                <div class="about panel"><b>Entropy Mobile 0.1</b><p>Companion-версия. Игры запускаются на компьютере; телефон показывает библиотеку и статистику.</p></div>
+                <button class="btn block">Отключиться от ПК</button>
+              </div>
+            </div>
+            <div class="nav"><a><i>▤</i>Библиотека</a><a><i>▥</i>Статистика</a><a class="active"><i>⚙</i>Настройки</a></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>07 · Нет связи</b><span>ПК выключен или не в сети</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head"><div class="brand"><div class="mark"><span></span><span></span><span></span><span></span><span></span><span></span></div><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div></div>
+            <div class="empty"><div class="glyph">×</div><h2>ПК не в сети</h2><p>Не удалось связаться с DESKTOP-ENTROPY. Проверьте, что компьютер включён и Entropy открыта.</p><button class="btn primary">Повторить</button><div class="hint">Проверить адрес 192.168.1.42</div></div>
+            <div class="nav"><a class="active"><i>▤</i>Библиотека</a><a><i>▥</i>Статистика</a><a><i>⚙</i>Настройки</a></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="slot">
+        <div class="slot__label"><b>08 · Сортировка</b><span>bottom sheet</span></div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="sig"><i></i> Wi-Fi <span class="battery"></span></span></div>
+          <div class="app">
+            <div class="app-head"><div class="head-row" style="margin-top:0"><div><h2>Библиотека</h2><p class="sub">5 установлено · 2 не найдено</p></div><div class="grow"></div><button class="icon-btn">⌕</button><button class="icon-btn">≡</button></div></div>
+            <div class="content" style="opacity:.45">
+              <div class="group">Установлены <span>05</span></div>
+              <div class="grid"><article class="card"><div class="cover red" data-i="AV"><span class="tag">НА ДИСКЕ</span></div><h3>Ashen Vale</h3><p>42,7 ч · вчера</p></article><article class="card"><div class="cover teal" data-i="CW"><span class="tag">НА ДИСКЕ</span></div><h3>Craft The World</h3><p>18,2 ч · 3 дня</p></article></div>
+            </div>
+            <div class="dim-bg"></div>
+            <div class="sheet"><div class="grabber"></div><h3>Сортировка</h3><p>Внутри групп «Установлены» и «Не найдены»</p><div class="option active">По названию <span class="check"></span></div><div class="option">По последнему запуску <span class="check"></span></div><div class="option">По времени в игре <span class="check"></span></div><div class="option">По дате добавления <span class="check"></span></div><button class="btn primary block" style="margin-top:14px">Применить</button></div>
+            <div class="home"></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </body>
+</html>
