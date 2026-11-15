@@ -68,6 +68,7 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         refreshing = true
+        val selectedPackage = _state.value.selected?.packageName
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             val now = System.currentTimeMillis()
@@ -82,6 +83,7 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
                         stats = repo.stats(),
                         access = access,
                         found = scanned.size,
+                        sessions = selectedPackage?.let { repo.sessions(it) } ?: emptyList(),
                     )
                 }
             }
@@ -93,6 +95,7 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
                         games = value.games,
                         stats = value.stats,
                         hasUsageAccess = value.access,
+                        sessions = if (it.selected == null) it.sessions else value.sessions,
                         selected = it.selected?.let { selected ->
                             value.games.firstOrNull { game -> game.packageName == selected.packageName }
                         },
@@ -128,15 +131,6 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
         if (!prefs.getBoolean("onboarded", false)) return
         refresh()
         _state.update { it.copy(hasUsageAccess = usage.hasAccess()) }
-        val selected = _state.value.selected
-        if (selected != null) {
-            viewModelScope.launch {
-                val sessions = withContext(Dispatchers.IO) {
-                    repo.sessions(selected.packageName)
-                }
-                _state.update { it.copy(sessions = sessions) }
-            }
-        }
     }
 
     fun openGame(packageName: String) {
@@ -232,5 +226,6 @@ class EntropyViewModel(application: Application) : AndroidViewModel(application)
         val stats: StatsSummary,
         val access: Boolean,
         val found: Int,
+        val sessions: List<SessionRecord>,
     )
 }

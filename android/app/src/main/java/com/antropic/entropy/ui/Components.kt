@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -215,13 +216,15 @@ fun GameCover(
             Image(
                 bitmap = bitmap,
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
                 colorFilter = if (game.installed) {
                     null
                 } else {
                     ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
                 },
-                modifier = Modifier.fillMaxSize(0.58f),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scale(1.08f),
             )
         } else {
             Text(
