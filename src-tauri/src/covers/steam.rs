@@ -71,10 +71,14 @@ pub fn appid_from_manifests(libs: &SteamLibraries, folder_name: &str) -> Option<
 pub fn custom_cover(libs: &SteamLibraries, appid: u32) -> Option<PathBuf> {
     let userdata = libs.root.join("userdata");
     let entries = std::fs::read_dir(userdata).ok()?;
-    let mut best: Option<(u64, PathBuf)> = None;
+    let mut portraits: Vec<(u64, PathBuf)> = Vec::new();
+    let mut landscapes: Vec<(u64, PathBuf)> = Vec::new();
     for entry in entries.flatten() {
         let grid = entry.path().join("config").join("grid");
-        for name in [format!("{appid}p.png"), format!("{appid}.png")] {
+        for (name, portrait) in [
+            (format!("{appid}p.png"), true),
+            (format!("{appid}.png"), false),
+        ] {
             let path = grid.join(name);
             let Ok(metadata) = std::fs::metadata(&path) else {
                 continue;
@@ -82,16 +86,18 @@ pub fn custom_cover(libs: &SteamLibraries, appid: u32) -> Option<PathBuf> {
             if !metadata.is_file() || metadata.len() < 1024 {
                 continue;
             }
-            let replace = best
-                .as_ref()
-                .map(|(size, _)| metadata.len() > *size)
-                .unwrap_or(true);
-            if replace {
-                best = Some((metadata.len(), path));
+            if portrait {
+                portraits.push((metadata.len(), path));
+            } else {
+                landscapes.push((metadata.len(), path));
             }
         }
     }
-    best.map(|(_, path)| path)
+    portraits
+        .into_iter()
+        .max_by_key(|(size, _)| *size)
+        .or_else(|| landscapes.into_iter().max_by_key(|(size, _)| *size))
+        .map(|(_, path)| path)
 }
 
 pub fn cached_cover(libs: &SteamLibraries, appid: u32) -> Option<PathBuf> {
@@ -301,6 +307,27 @@ mod tests {
             .join("grid");
         fs::create_dir_all(&grid).unwrap();
         fs::write(grid.join("248390p.png"), vec![1_u8; 2048]).unwrap();
+        let libs = SteamLibraries {
+            root,
+            libraries: Vec::new(),
+        };
+        assert!(custom_cover(&libs, 248390)
+            .unwrap()
+            .ends_with("248390p.png"));
+    }
+
+    #[test]
+    fn prefers_a_portrait_grid_even_when_landscape_is_larger() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path().to_path_buf();
+        let grid = root
+            .join("userdata")
+            .join("123")
+            .join("config")
+            .join("grid");
+        fs::create_dir_all(&grid).unwrap();
+        fs::write(grid.join("248390p.png"), vec![1_u8; 2048]).unwrap();
+        fs::write(grid.join("248390.png"), vec![2_u8; 8192]).unwrap();
         let libs = SteamLibraries {
             root,
             libraries: Vec::new(),

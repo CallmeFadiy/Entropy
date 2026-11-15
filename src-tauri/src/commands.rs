@@ -373,13 +373,7 @@ fn start_cover_refresh(
     state: &State<'_, AppState>,
     game_id: Option<String>,
 ) -> Result<(), AppError> {
-    if state.covers_running.load(Ordering::SeqCst) {
-        return Err(AppError::new(
-            "covers_running",
-            "a cover refresh is already running",
-        ));
-    }
-    crate::covers::worker::start_cover_worker(
+    let started = crate::covers::worker::start_cover_worker(
         app.clone(),
         state.db_path.clone(),
         state.data_dir.clone(),
@@ -388,6 +382,12 @@ fn start_cover_refresh(
         game_id,
         true,
     );
+    if !started {
+        return Err(AppError::new(
+            "covers_running",
+            "a cover refresh is already running",
+        ));
+    }
     Ok(())
 }
 

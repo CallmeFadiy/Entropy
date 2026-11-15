@@ -1,7 +1,9 @@
 use std::io::Read;
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 pub const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+const REQUEST_GAP: Duration = Duration::from_millis(300);
 
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
@@ -21,6 +23,7 @@ pub trait HttpClient: Send + Sync {
 
 pub struct UreqClient {
     agent: ureq::Agent,
+    last_request: Mutex<Option<Instant>>,
 }
 
 impl UreqClient {
@@ -35,7 +38,22 @@ impl UreqClient {
             .build();
         Self {
             agent: config.into(),
+            last_request: Mutex::new(None),
         }
+    }
+
+    fn throttle(&self) {
+        let mut last = self
+            .last_request
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(previous) = *last {
+            let elapsed = previous.elapsed();
+            if elapsed < REQUEST_GAP {
+                std::thread::sleep(REQUEST_GAP - elapsed);
+            }
+        }
+        *last = Some(Instant::now());
     }
 }
 
@@ -47,11 +65,26 @@ impl Default for UreqClient {
 
 impl HttpClient for UreqClient {
     fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
-        let mut response = self.agent.get(url).call().map_err(|err| match err {
-            ureq::Error::StatusCode(code) => HttpError::Status(code),
-            ureq::Error::Timeout(_) => HttpError::Timeout,
-            other => HttpError::Network(other.to_string()),
-        })?;
+        self.throttle();
+        let user_agent = concat!("Entropy/", env!("CARGO_PKG_VERSION"));
+        let mut attempts = 0;
+        let mut response = loop {
+            let result = self.agent.get(url).header("User-Agent", user_agent).call();
+            match result {
+                Ok(response) => break response,
+                Err(ureq::Error::StatusCode(code)) if code >= 500 && attempts == 0 => {
+                    attempts += 1;
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+                Err(err) => {
+                    return Err(match err {
+                        ureq::Error::StatusCode(code) => HttpError::Status(code),
+                        ureq::Error::Timeout(_) => HttpError::Timeout,
+                        other => HttpError::Network(other.to_string()),
+                    });
+                }
+            }
+        };
 
         if let Some(length) = response
             .headers()
@@ -102,6 +135,32 @@ mod tests {
             stream.write_all(&body).unwrap();
         });
         format!("http://{address}/cover.jpg")
+    }
+
+    #[test]
+    fn sends_the_entropy_user_agent() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0_u8; 2048];
+            let read = stream.read(&mut request).unwrap();
+            sender
+                .send(String::from_utf8_lossy(&request[..read]).to_string())
+                .unwrap();
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+                .unwrap();
+        });
+
+        let url = format!("http://{address}/cover.jpg");
+        UreqClient::new().get(&url, 1024).unwrap();
+        let request = receiver.recv().unwrap().to_lowercase();
+        assert!(request.contains(&format!(
+            "user-agent: entropy/{}",
+            env!("CARGO_PKG_VERSION")
+        )));
     }
 
     #[test]

@@ -2,10 +2,11 @@ use antropic_core::db;
 use antropic_core::models::{Game, Installation, InstallationStatus};
 use antropic_launcher_lib::covers::meta::{write as write_meta, CoverMeta, CoverSource};
 use antropic_launcher_lib::covers::worker::{load_targets, process_targets, CoverUpdated};
-use antropic_launcher_lib::covers::ResolveContext;
+use antropic_launcher_lib::covers::{HttpClient, HttpError, ResolveContext};
 use chrono::{Duration, Utc};
-use image::{Rgb, RgbImage};
+use image::{ImageFormat, Rgb, RgbImage};
 use rusqlite::Connection;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use tempfile::tempdir;
@@ -84,6 +85,24 @@ fn context() -> ResolveContext<'static> {
         allow_network: false,
         now: Utc::now(),
     }
+}
+
+struct FakeHttp {
+    png: Vec<u8>,
+}
+
+impl HttpClient for FakeHttp {
+    fn get(&self, _url: &str, _max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+        Ok(self.png.clone())
+    }
+}
+
+fn png_bytes(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = Cursor::new(Vec::new());
+    RgbImage::from_pixel(width, height, Rgb([120, 40, 80]))
+        .write_to(&mut bytes, ImageFormat::Png)
+        .unwrap();
+    bytes.into_inner()
 }
 
 #[test]
@@ -268,4 +287,88 @@ fn respects_freshness_and_force_refresh() {
         |_| {},
     );
     assert_eq!(refreshed.updated, 1);
+}
+
+#[test]
+fn resolves_a_steam_cover_from_appid_txt() {
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+    let tmp = tempdir().unwrap();
+    let game_dir = tmp.path().join("Craft The World");
+    std::fs::create_dir_all(&game_dir).unwrap();
+    std::fs::write(game_dir.join("steam_appid.txt"), "248390\n").unwrap();
+    let data_dir = tmp.path().join("data");
+    db::insert_game(&conn, &game("g1", "Craft The World", None, false)).unwrap();
+    db::insert_installation(
+        &conn,
+        &installation("g1", &game_dir, InstallationStatus::Installed),
+    )
+    .unwrap();
+
+    let http = FakeHttp {
+        png: png_bytes(600, 900),
+    };
+    let ctx = ResolveContext {
+        http: Some(&http),
+        steam: None,
+        allow_network: true,
+        now: Utc::now(),
+    };
+    let targets = load_targets(&conn, None).unwrap();
+    let summary = process_targets(
+        &mut conn,
+        &targets,
+        &data_dir,
+        &ctx,
+        true,
+        &AtomicBool::new(false),
+        |_| {},
+        |_| {},
+    );
+    assert_eq!(summary.updated, 1);
+    let saved = db::get_game(&conn, "g1").unwrap().unwrap();
+    let cover = PathBuf::from(saved.cover_path.unwrap());
+    assert_eq!(image::image_dimensions(&cover).unwrap(), (600, 800));
+    let meta = antropic_launcher_lib::covers::meta::read(cover.parent().unwrap()).unwrap();
+    assert_eq!(meta.source, CoverSource::SteamCdn);
+    assert_eq!(meta.steam_app_id, Some(248390));
+}
+
+#[test]
+fn clears_a_dead_cover_path_when_nothing_resolves() {
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+    let tmp = tempdir().unwrap();
+    let game_dir = tmp.path().join("Empty");
+    std::fs::create_dir_all(&game_dir).unwrap();
+    let data_dir = tmp.path().join("data");
+    let dead = data_dir.join("covers").join("g1").join("cover.webp");
+    db::insert_game(&conn, &game("g1", "Empty", Some(&dead), false)).unwrap();
+    db::insert_installation(
+        &conn,
+        &installation("g1", &game_dir, InstallationStatus::Installed),
+    )
+    .unwrap();
+
+    let targets = load_targets(&conn, None).unwrap();
+    let mut events = Vec::new();
+    let summary = process_targets(
+        &mut conn,
+        &targets,
+        &data_dir,
+        &context(),
+        true,
+        &AtomicBool::new(false),
+        |event| events.push(event.clone()),
+        |_| {},
+    );
+    assert_eq!(summary.skipped, 1);
+    assert!(db::get_game(&conn, "g1")
+        .unwrap()
+        .unwrap()
+        .cover_path
+        .is_none());
+    assert_eq!(events[0].cover_file, None);
+    let meta = antropic_launcher_lib::covers::meta::read(dead.parent().unwrap()).unwrap();
+    assert_eq!(meta.source, CoverSource::Generated);
 }

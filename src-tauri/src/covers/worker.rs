@@ -97,7 +97,7 @@ pub fn load_targets(
             title,
             folder_name,
             game_dir,
-            exe_path: Some(PathBuf::from(exe_path)),
+            exe_path: (!exe_path.is_empty()).then(|| PathBuf::from(exe_path)),
             cover_path: cover_path.map(PathBuf::from),
             manual: manual_fields.iter().any(|field| field == "cover"),
             installed: matches!(status.as_str(), "installed" | "needs_choice"),
@@ -182,13 +182,16 @@ pub fn process_targets(
                         source_path: None,
                     },
                 );
+                let _ = clear_missing_cover(conn, target, ctx.now);
                 summary.skipped += 1;
+                let visible_cover = target
+                    .cover_path
+                    .as_deref()
+                    .filter(|path| path.is_file())
+                    .map(|path| path.to_string_lossy().to_string());
                 on_update(&CoverUpdated {
                     game_id: target.game_id.clone(),
-                    cover_file: target
-                        .cover_path
-                        .as_ref()
-                        .map(|path| path.to_string_lossy().to_string()),
+                    cover_file: visible_cover,
                     backdrop_file: None,
                     accent: None,
                     source: CoverSource::Generated.as_str().into(),
@@ -220,6 +223,32 @@ pub fn process_targets(
     }
 
     summary
+}
+
+fn clear_missing_cover(
+    conn: &rusqlite::Connection,
+    target: &CoverTarget,
+    now: DateTime<Utc>,
+) -> Result<bool, DbError> {
+    let Some(mut game) = db::get_game(conn, &target.game_id)? else {
+        return Ok(false);
+    };
+    if game.manual_fields.iter().any(|field| field == "cover") {
+        return Ok(false);
+    }
+    let missing = game
+        .cover_path
+        .as_deref()
+        .is_some_and(|path| !Path::new(path).is_file());
+    if !missing {
+        return Ok(false);
+    }
+    game.cover_path = None;
+    game.backdrop_path = None;
+    game.accent = None;
+    game.updated_at = now;
+    db::update_game(conn, &game)?;
+    Ok(true)
 }
 
 fn save_cover(
@@ -307,16 +336,36 @@ pub fn start_cover_worker(
     cancel: Arc<AtomicBool>,
     game_id: Option<String>,
     force: bool,
-) {
+) -> bool {
     if running.swap(true, Ordering::SeqCst) {
-        return;
+        return false;
     }
     cancel.store(false, Ordering::SeqCst);
+    let guard = RunningGuard(running);
     std::thread::spawn(move || {
-        if let Err(err) = run_worker(&app, &db_path, &data_dir, game_id, force, &cancel) {
-            tracing::warn!(error = %err, "cover worker failed");
-            let _ = app.emit("covers:error", err.to_string());
+        let _guard = guard;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            run_worker(&app, &db_path, &data_dir, game_id, force, &cancel)
+        }));
+        match result {
+            Ok(Ok(_)) => {}
+            Ok(Err(err)) => {
+                tracing::warn!(error = %err, "cover worker failed");
+                let _ = app.emit("covers:error", err.to_string());
+            }
+            Err(_) => {
+                tracing::error!("cover worker panicked");
+                let _ = app.emit("covers:error", "cover worker panicked");
+            }
         }
-        running.store(false, Ordering::SeqCst);
     });
+    true
+}
+
+struct RunningGuard(Arc<AtomicBool>);
+
+impl Drop for RunningGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }

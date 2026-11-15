@@ -14,9 +14,11 @@ const ART_DIRS: [&str; 6] = [
 const EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 
 pub fn find_explicit_cover(game_dir: &Path) -> Option<PathBuf> {
-    let mut best: Option<(usize, u64, PathBuf)> = None;
+    if let Some(root) = crate::images::find_local_cover(game_dir) {
+        return Some(root);
+    }
 
-    consider_dir(game_dir, &mut best);
+    let mut best: Option<(usize, u64, PathBuf)> = None;
     for dir in ["artwork", "art", "covers", "images"] {
         consider_dir(&game_dir.join(dir), &mut best);
     }

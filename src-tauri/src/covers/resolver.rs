@@ -85,33 +85,53 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
         if let Some(http) = ctx.http {
             if appid.is_none() {
                 appid = search(http, input.title);
+                if appid.is_none() {
+                    tracing::debug!(title = input.title, "Steam Store did not match a title");
+                }
             }
             if let Some(appid) = appid {
-                if let Ok(bytes) = download_portrait(http, appid) {
-                    if let Ok(image) = image::load_from_memory(&bytes) {
-                        if let Ok(files) = import_image(image, input.cover_dir) {
-                            return Some(ResolvedCover {
-                                files,
-                                source: CoverSource::SteamCdn,
-                                source_path: None,
-                                steam_app_id: Some(appid),
-                            });
+                match download_portrait(http, appid) {
+                    Ok(bytes) => match image::load_from_memory(&bytes) {
+                        Ok(image) => match import_image(image, input.cover_dir) {
+                            Ok(files) => {
+                                return Some(ResolvedCover {
+                                    files,
+                                    source: CoverSource::SteamCdn,
+                                    source_path: None,
+                                    steam_app_id: Some(appid),
+                                });
+                            }
+                            Err(err) => {
+                                tracing::debug!(appid, error = %err, "could not import Steam cover")
+                            }
+                        },
+                        Err(err) => {
+                            tracing::debug!(appid, error = %err, "Steam cover is not an image")
                         }
-                    }
+                    },
+                    Err(err) => tracing::debug!(appid, error = %err, "Steam cover download failed"),
                 }
             }
         }
     }
 
     if let Some(source) = find_artbook(input.game_dir) {
-        if let Ok(image) = extract_artbook(&source) {
-            if let Ok(files) = import_image(image, input.cover_dir) {
-                return Some(ResolvedCover {
-                    files,
-                    source: CoverSource::Artbook,
-                    source_path: Some(source),
-                    steam_app_id: appid,
-                });
+        match extract_artbook(&source) {
+            Ok(image) => match import_image(image, input.cover_dir) {
+                Ok(files) => {
+                    return Some(ResolvedCover {
+                        files,
+                        source: CoverSource::Artbook,
+                        source_path: Some(source),
+                        steam_app_id: appid,
+                    });
+                }
+                Err(err) => {
+                    tracing::debug!(path = %source.display(), error = %err, "could not import artbook image")
+                }
+            },
+            Err(err) => {
+                tracing::debug!(path = %source.display(), error = %err, "artbook extraction failed")
             }
         }
     }
@@ -136,6 +156,8 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
                     steam_app_id: appid,
                 });
             }
+        } else {
+            tracing::debug!(path = %exe.display(), "could not extract an exe icon");
         }
     }
 
@@ -149,13 +171,18 @@ fn imported(
     source_path: Option<PathBuf>,
     steam_app_id: Option<u32>,
 ) -> Option<ResolvedCover> {
-    let files = import_cover(source, input.cover_dir).ok()?;
-    Some(ResolvedCover {
-        files,
-        source: kind,
-        source_path,
-        steam_app_id,
-    })
+    match import_cover(source, input.cover_dir) {
+        Ok(files) => Some(ResolvedCover {
+            files,
+            source: kind,
+            source_path,
+            steam_app_id,
+        }),
+        Err(err) => {
+            tracing::debug!(path = %source.display(), error = %err, "local cover could not be imported");
+            None
+        }
+    }
 }
 
 #[cfg(test)]

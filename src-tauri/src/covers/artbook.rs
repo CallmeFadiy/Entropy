@@ -21,16 +21,16 @@ pub enum ArtbookError {
 
 const MAX_ARTBOOK_BYTES: u64 = 200 * 1024 * 1024;
 const MAX_ENTRY_BYTES: u64 = 20 * 1024 * 1024;
-const MAX_PDF_TIME: Duration = Duration::from_secs(8);
+const MAX_ARTBOOK_TIME: Duration = Duration::from_secs(8);
 const KEYWORDS: [&str; 8] = [
     "artbook",
     "art book",
     "concept",
     "illustration",
     "sketch",
-    "артбук",
-    "арт",
-    "иллюстрац",
+    "Р°СЂС‚Р±СѓРє",
+    "Р°СЂС‚",
+    "РёР»Р»СЋСЃС‚СЂР°С†",
 ];
 
 pub fn find_artbook(game_dir: &Path) -> Option<PathBuf> {
@@ -93,9 +93,13 @@ pub fn extract_artbook(path: &Path) -> Result<DynamicImage, ArtbookError> {
 
 fn extract_from_zip(path: &Path) -> Result<DynamicImage, ArtbookError> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path)?)?;
+    let started = Instant::now();
     let mut best: Option<(u64, DynamicImage)> = None;
 
     for index in 0..archive.len() {
+        if started.elapsed() > MAX_ARTBOOK_TIME {
+            break;
+        }
         let mut entry = archive.by_index(index)?;
         if entry.is_dir() {
             continue;
@@ -128,14 +132,14 @@ fn extract_from_pdf(path: &Path) -> Result<DynamicImage, ArtbookError> {
     let mut best: Option<(u64, DynamicImage)> = None;
 
     for page_id in document.get_pages().into_values().take(10) {
-        if started.elapsed() > MAX_PDF_TIME {
+        if started.elapsed() > MAX_ARTBOOK_TIME {
             break;
         }
         let Ok(images) = document.get_page_images(page_id) else {
             continue;
         };
         for image in images {
-            if started.elapsed() > MAX_PDF_TIME {
+            if started.elapsed() > MAX_ARTBOOK_TIME {
                 break;
             }
             let Some(decoded) = decode_pdf_image(&image) else {

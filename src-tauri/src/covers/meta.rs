@@ -56,7 +56,6 @@ pub fn write(dir: &Path, meta: &CoverMeta) -> std::io::Result<()> {
     let mut file = std::fs::File::create(&temp)?;
     serde_json::to_writer_pretty(&mut file, meta).map_err(std::io::Error::other)?;
     file.write_all(b"\n")?;
-    file.sync_all()?;
     drop(file);
     std::fs::rename(temp, target)
 }

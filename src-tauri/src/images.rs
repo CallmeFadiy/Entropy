@@ -83,12 +83,17 @@ pub fn import_image(image: DynamicImage, out_dir: &Path) -> Result<CoverFiles, I
     std::fs::create_dir_all(out_dir)?;
     let cover = image.resize_to_fill(600, 800, FilterType::Lanczos3);
     let cover_path = out_dir.join("cover.webp");
-    cover.save_with_format(&cover_path, ImageFormat::WebP)?;
+    let cover_temp = out_dir.join("cover.webp.tmp");
+    cover.save_with_format(&cover_temp, ImageFormat::WebP)?;
 
     let backdrop = cover.resize_exact(64, 64, FilterType::Triangle);
     let backdrop = image::imageops::blur(&backdrop.to_rgb8(), 4.0);
     let backdrop_path = out_dir.join("backdrop.webp");
-    DynamicImage::ImageRgb8(backdrop).save_with_format(&backdrop_path, ImageFormat::WebP)?;
+    let backdrop_temp = out_dir.join("backdrop.webp.tmp");
+    DynamicImage::ImageRgb8(backdrop).save_with_format(&backdrop_temp, ImageFormat::WebP)?;
+
+    std::fs::rename(&backdrop_temp, &backdrop_path)?;
+    std::fs::rename(&cover_temp, &cover_path)?;
 
     Ok(CoverFiles {
         cover: cover_path,
