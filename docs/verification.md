@@ -1,79 +1,77 @@
 # Antropic Launcher — verification
 
 Дата: 2026-11-15  
-База: ветка `feat/antropic-launcher`.
+Ветка: `feat/antropic-launcher`  
+Финальный установщик: `Antropic Launcher_0.1.0_x64-setup.exe`, 3 656 670 байт,
+SHA-256 `B9F5193D59C164F575EBDAD049880483A2D4DC7FA848401CCA80B822BAD8E60E`.
 
 ## Автоматические тесты
 
 | Проверка | Команда | Результат |
 |---|---|---|
-| Core: схема, сессии, отпечатки | `cargo test -p antropic-core` | 8 passed (до fix pass; core не менялся) |
-| Tracker: запуск, дети, краш, UI, журнал | `cargo test -p antropic-tracker --features test-fixtures` | 5 passed до fix pass; добавлены `return_ui=false` и unit-тесты `verbatim`, не запускались |
-| Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed до fix pass; не перезапускалось |
-| Backend API | `cargo test -p antropic-launcher` | 45 passed до fix pass; после fix pass не запускалось (нет linker) |
-| Frontend | `npm test` | 28 passed (после fix pass) |
+| Core: схема, сессии, отпечатки | `cargo test -p antropic-core` | 8 passed |
+| Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 11 passed (4 unit + 7 e2e) |
+| Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
+| Launcher backend | `cargo test -p antropic-launcher` | 50 passed, 2 ignored (perf) |
+| Perf: 500 папок | `cargo test -p antropic-launcher --release --test perf_scan -- --ignored --nocapture` | 2 passed |
+| Frontend | `npm test` | 28 passed |
 | Типы | `npm run typecheck` | pass |
 | Сборка фронтенда | `npm run build` | pass |
+| Rust-формат и clippy | `cargo fmt --check`, `cargo clippy -D warnings` | pass |
+| Полный прогон | `scripts/verify.ps1` | All verification steps passed |
 
-## Post-review fixes
-
-Ревью нашло 3 Critical и 11 Important. Исправлены Critical 1–3 и Important 1–11; часть проверок требует восстановления toolchain.
-
-- Asset scope: `$LOCALDATA/AntropicLauncher/covers/**`.
-- Ручной exe сохраняется, если файл существует, даже когда повторный `rank()` неоднозначен; отпечаток и версия считаются от фактически закреплённого exe.
-- Ошибки `WalkDir` больше не приводят к `missing`; `complete = !cancel && errors.is_empty()`.
-- `return_after_game` прокинут в `LaunchRequest`; трекер проверяет флаг.
-- Автовозврат ждёт освобождения мьютекса; single-instance фокусирует окно.
-- Long paths: `\\?\`/`UNC` перед `CreateProcessW`.
-- Отпечатки считаются от фактического exe и ограничены корнем; relink выводит корень игры и сбрасывает кэш размера.
-- Прогресс/отмена скана подключены к Topbar; акцент проверяется на контраст 4.5:1.
-- `args`/`working_dir` редактируются и защищаются `manual_install_fields`; невалидный cwd отклоняется до записи.
-- Обложки переимпортируются только при изменении исходника; акцент кэшируется в `accent.txt`.
-- Добавлен полный замер `run_scan` на 500 папках и UI-тест на `game:size`.
-
-Эти изменения **не слинкованы и не проверены** после исчезновения MSVC linker; `cargo check -p antropic-launcher` блокируется build script’ом Tauri. Frontend-тесты (28) и `cargo check` для core/tracker прошли. Rust-тесты fix pass, включая новые, не запускались.
-
+`scripts/verify.ps1` запускает всё перечисленное, включая release-замер скана.
 
 ## Замеры
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок (discover + rank) | ≤ 2 с | **101.9 мс** | release, 500 папок, hard links; без чтения PE и импорта обложек |
-| Полный скан 500 папок (`run_scan`) | ≤ 2 с | тест добавлен, не запускался | нужен MSVC linker |
-| Холодный старт лаунчера | ≤ 1.5 с | 452 мс (тёплый), 998 мс (первый), 2 566 мс (выброс) | release, `cold_start_ms` |
-| Память UI | ≤ 150 МБ | 206 МБ private / 389 МБ working set | WebView2 tree; цель не достигнута |
-| Память трекера | ≤ 10 МБ | 2.3 МБ бинарник; runtime не замерен | release |
-| CPU трекера | 0.0% | не замерен | ожидается 0 в ожидании Job Object |
-| Установщик | ≤ 20 МБ | **3.48 MiB** | NSIS, per-user |
+| Скан 500 папок: discover + rank | ≤ 2 с | **167.6 мс** | release, 500 папок, hard links |
+| Полный скан 500 папок: `run_scan` | ≤ 2 с | **515.0 мс** | release, PE-чтение, БД, без обложек |
+| Холодный старт | ≤ 1.5 с | **450 мс** (тёплый), **622 мс** (первый после установки) | release, `cold_start_ms` |
+| Холодный старт с remote debugging | — | 2 797 мс | инструментальный запуск, не пользовательский сценарий |
+| UI: основной процесс | — | 5.5 МБ private / 27 МБ working set | release |
+| UI: всё дерево WebView2 | ≤ 150 МБ | **255.9 МБ private / 413.4 МБ working set** | цель не достигнута |
+| Трекер: runtime | ≤ 10 МБ | **5.7 МБ working set / 1.0 МБ private** | под запущенной игрой |
+| Трекер: CPU | ~0% | **0.0% за 2 с** | ожидание Job Object |
+| Установщик | ≤ 20 МБ | **3.49 MiB** | NSIS, per-user |
+
+UI полностью закрывается после запуска игры, поэтому 256 МБ WebView2 не
+остаются на время игры; в фоне живёт только трекер.
 
 ## Ручная матрица
 
 | Сценарий | Статус |
 |---|---|
-| Старт Tauri, заголовок окна | пройден (окно `Antropic Launcher`) |
-| Онбординг и выбор папки | протестирован компонентно; визуально — mock |
-| Скан библиотеки | протестирован в `scan_service` |
-| Missing/relink/duplicate | 9 тестов `scan_apply` |
-| Launch: UI закрывается, трекер остаётся, автовозврат | backend + hook tests; реальный GUI-сценарий отложен, чтобы не забирать фокус у активной игры пользователя |
-| Убийство трекера: игра живёт, сессия interrupted | пройден |
-| Длинный путь > 260 символов | сборка `LaunchRequest` проходила; e2e-запуск `test-game` из длинного пути добавлен, не запускался |
-| Папка недоступна: статусы не меняются | пройдено в `scan_service`; UI-баннер добавлен в `AppShell` |
-| Офлайн | сетевых вызовов в ядре нет; проверить после установки |
-| Файлы игры не изменяются | хеширование папки перед/после запуска — не прогонялось |
-| Release-окно и онбординг | пройдено; DWM dark title bar = 1 |
-| Установка NSIS | не прогонялась; установщик собран |
-| Запуск игры из GUI | не прогонялся; backend/hook tests |
+| NSIS per-user install | пройден; `%LOCALAPPDATA%\Antropic Launcher`, sidecar и uninstall.exe на месте |
+| Онбординг, выбор корневой папки | пройден; скриншот `docs/verification/onboarding.png` |
+| Скан библиотеки | пройден: 5 игр, `needs_choice` для неоднозначной папки, обложка импортирована |
+| Обложка через asset protocol | пройден с реальным `%LOCALAPPDATA%`: красная обложка «ASHEN» видна в сетке и hero |
+| Запуск, close-режим, автовозврат | пройден: UI закрылся, трекер 5.7 МБ, игра 3.7 МБ; после выхода UI вернулся на страницу игры |
+| Запись сессий | пройдены сессии 5 с и 20 с, `exit_code=0`, статус `ended` |
+| Keep-режим | пройден: окно осталось открытым, кнопка вернулась в «Играть», сессия 20 с записана |
+| Missing + сохранение статистики | пройден: папка Ashen Vale убрана, статус `missing`, 3 сессии/45 с сохранены, game id не изменился |
+| Relink после возврата папки | пройден: тот же game id, статус `installed`, 45 с сохранены |
+| Недоступный корень | пройден: баннер «Папка недоступна», статусы не изменились |
+| Неоднозначный exe | пройден: выбор exe, повторный скан сохраняет `installed` и ручной путь |
+| Трекер не найден | пройден: окно не закрылось, показана ошибка с путём, сессия `failed` |
+| Single instance | пройден: второй процесс завершился, foreground == главное окно |
+| Длинный путь > 260 символов | пройден в Rust e2e: `test-game` запущен из длинного пути |
+| Убийство трекера | пройден: игра продолжила работу, сессия закрылась как `interrupted` |
+| Файлы игры не изменяются | пройден: SHA-256 всех файлов Ashen Vale до/после запуска совпали |
+| Uninstall | пройден: каталог приложения удалён, `%LOCALAPPDATA%\AntropicLauncher` сохранён |
+| Переустановка финального артефакта | пройдена; приложение оставлено на онбординге, тестовые данные убраны |
+
+Скриншоты: `docs/verification/onboarding.png`, `library-final.png`,
+`game-return.png`, `game-missing-live.png`, `root-unavailable.png`.
 
 ## Известные ограничения
 
-- Реальный GUI-запуск игры не прогонялся: пользователь был в игре, забирать фокус
-  не стали. Backend-трекер и launch-hook покрыты тестами; финальный ручной прогон
-  нужен после установки.
-- Виртуализация библиотеки не включалась: 500 папок сканируются за 102 мс;
-  прокрутка 500 карточек не замерялась.
-- UI-память 206 МБ private вышел за цель 150 МБ; UI полностью закрывается на
-  время игры, поэтому на геймплей это не влияет.
-- Установщик не подписан, SmartScreen может предупредить.
-- Установка через NSIS и работа установленной копии ещё не проверены.
-- После финальной успешной сборки в системе исчезли MSVC linker, Windows SDK и Build Tools. Последний установщик собран **до** post-review fix pass и не подходит для финальной проверки; для повторной сборки нужно восстановить VS Build Tools с C++ workload.
-- Реальный asset protocol с обложкой, полный `run_scan` на 500 папках и Rust-тесты fix pass не прогонялись. Это первые проверки после восстановления toolchain.
+- UI-память 255.9 МБ private выше цели 150 МБ; это стоимость WebView2, и UI
+  закрывается на время игры.
+- Установщик не подписан: SmartScreen может предупредить.
+- Windows 10 не проверялась; целевая машина — Windows 11.
+- Прокрутка 500 карточек не замерялась; скан 500 папок измерен.
+- Изолированный запуск с подменённым `LOCALAPPDATA` не подходит для проверки
+  обложек: Tauri `$LOCALDATA` резолвится через known folder, а не через
+  переменную окружения. Обложка проверена с реальным `%LOCALAPPDATA%`.

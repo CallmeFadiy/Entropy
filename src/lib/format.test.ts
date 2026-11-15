@@ -7,7 +7,8 @@ describe("format", () => {
   it("formats hours and minutes with Russian decimal comma", () => {
     expect(formatDuration(153_720)).toBe("42,7 ч");
     expect(formatDuration(2_760)).toBe("46 мин");
-    expect(formatDuration(0)).toBe("0 мин");
+    expect(formatDuration(20)).toBe("20 сек");
+    expect(formatDuration(0)).toBe("0 сек");
   });
 
   it("formats bytes", () => {

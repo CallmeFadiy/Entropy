@@ -1,6 +1,9 @@
 export function formatDuration(seconds: number): string {
+  if (seconds < 60) {
+    return `${Math.max(0, Math.round(seconds))} сек`;
+  }
   if (seconds < 3600) {
-    return `${Math.max(0, Math.round(seconds / 60))} мин`;
+    return `${Math.max(1, Math.round(seconds / 60))} мин`;
   }
   const hours = seconds / 3600;
   return `${new Intl.NumberFormat("ru-RU", {

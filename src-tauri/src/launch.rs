@@ -124,20 +124,31 @@ pub fn resolve_tracker_path(
         return path;
     }
 
+    tracker_candidates(current_exe, manifest_dir, cfg!(debug_assertions))
+        .into_iter()
+        .find(|candidate| candidate.exists())
+        .unwrap_or_else(|| current_dir_tracker(current_exe))
+}
+
+fn tracker_candidates(current_exe: &Path, manifest_dir: &Path, allow_dev: bool) -> Vec<PathBuf> {
     let current_dir = current_exe.parent().unwrap_or_else(|| Path::new("."));
-    let workspace_root = manifest_dir.parent().unwrap_or(manifest_dir);
-    let candidates = [
+    let mut candidates = vec![
         current_dir.join("antropic-tracker.exe"),
         current_dir.join("antropic-tracker-x86_64-pc-windows-msvc.exe"),
-        workspace_root.join("target/debug/antropic-tracker.exe"),
-        workspace_root.join("target/release/antropic-tracker.exe"),
     ];
-
+    if allow_dev {
+        let workspace_root = manifest_dir.parent().unwrap_or(manifest_dir);
+        candidates.push(workspace_root.join("target/debug/antropic-tracker.exe"));
+        candidates.push(workspace_root.join("target/release/antropic-tracker.exe"));
+    }
     candidates
-        .iter()
-        .find(|candidate| candidate.exists())
-        .cloned()
-        .unwrap_or_else(|| candidates[0].clone())
+}
+
+fn current_dir_tracker(current_exe: &Path) -> PathBuf {
+    current_exe
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("antropic-tracker.exe")
 }
 
 pub fn parse_initial_route(args: &[String]) -> InitialRoute {
@@ -165,4 +176,45 @@ pub fn write_request_atomic(
     std::fs::write(&tmp, serde_json::to_vec_pretty(request)?)?;
     std::fs::rename(&tmp, &path)?;
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn installed_candidates_stay_near_the_app() {
+        let tmp = tempdir().unwrap();
+        let app = tmp.path().join("app").join("antropic-launcher.exe");
+        let manifest = tmp.path().join("repo").join("src-tauri");
+        std::fs::create_dir_all(app.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(manifest.parent().unwrap().join("target/release")).unwrap();
+        std::fs::write(
+            manifest
+                .parent()
+                .unwrap()
+                .join("target/release/antropic-tracker.exe"),
+            b"x",
+        )
+        .unwrap();
+
+        let candidates = tracker_candidates(&app, &manifest, false);
+        assert_eq!(candidates.len(), 2);
+        assert!(candidates
+            .iter()
+            .all(|candidate| candidate.parent() == app.parent()));
+    }
+
+    #[test]
+    fn dev_candidates_include_the_workspace() {
+        let tmp = tempdir().unwrap();
+        let app = tmp.path().join("app").join("antropic-launcher.exe");
+        let manifest = tmp.path().join("repo").join("src-tauri");
+        let candidates = tracker_candidates(&app, &manifest, true);
+        assert_eq!(candidates.len(), 4);
+        assert!(candidates
+            .iter()
+            .any(|candidate| candidate.ends_with("target/release/antropic-tracker.exe")));
+    }
 }
