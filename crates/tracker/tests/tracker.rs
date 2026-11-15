@@ -165,6 +165,23 @@ fn runs_game_and_records_session() {
 }
 
 #[test]
+fn launches_game_from_a_path_longer_than_260_chars() {
+    let tmp = tempdir().unwrap();
+    let db_path = seed(tmp.path());
+    let long_dir = tmp.path().join("a".repeat(120)).join("b".repeat(120));
+    std::fs::create_dir_all(&long_dir).unwrap();
+    let long_exe = long_dir.join("test-game.exe");
+    std::fs::copy(env!("CARGO_BIN_EXE_test-game"), &long_exe).unwrap();
+    assert!(long_exe.to_string_lossy().len() > 260);
+
+    let mut request = make_request(&db_path, &tmp, "--sleep-ms 100");
+    request.exe = long_exe;
+    let (status, _) = run_tracker(&request, &tmp, "100", None);
+    assert!(status.success(), "tracker exited with {status}");
+    assert_eq!(session_status(&db_path), SessionStatus::Ended);
+}
+
+#[test]
 fn tracks_child_after_parent_exits() {
     let tmp = tempdir().unwrap();
     let db_path = seed(tmp.path());
