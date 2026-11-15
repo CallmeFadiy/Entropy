@@ -197,7 +197,10 @@ fn update_args_and_cwd_marks_manual() {
     let page = update_game(&conn, "g1", &patch, Utc::now(), data.path()).unwrap();
     let installation = page.installation.unwrap();
     assert_eq!(installation.args, "--windowed");
-    assert_eq!(installation.working_dir, cwd.path().to_string_lossy());
+    assert_eq!(
+        installation.working_dir,
+        cwd.path().to_string_lossy().to_string()
+    );
     assert!(installation.manual_fields.contains(&"args".into()));
     assert!(installation.manual_fields.contains(&"working_dir".into()));
 
