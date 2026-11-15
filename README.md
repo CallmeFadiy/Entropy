@@ -129,7 +129,7 @@ Compose: библиотека установленных игр, запуск ч
 статистика через Usage Access. Оно не связано с Windows-версией и не требует
 ПК.
 
-![Библиотека Android](docs/verification/android-library.png)
+![Библиотека Android](docs/verification/android-phone-covers.png)
 
 Сборка, разрешения и ограничения — в `android/README.md`; результаты проверки —
 в `docs/verification/android.md`.
