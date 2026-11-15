@@ -17,7 +17,7 @@
 - Installed games first, white titles; missing games after, gray titles.
 - No favorites, no recent section, no manual scan buttons.
 - Visible name `Entropy`; internal Tauri identifier stays `com.antropic.launcher`.
-- Data migrates from `%LOCALAPPDATA%\AntropicLauncher` to `%LOCALAPPDATA%\Entropy`.
+- Data migrates from `%LOCALAPPDATA%\AntropicLauncher` to `%LOCALAPPDATA%\EntropyData`.
 - Keep list/search fast; 500-folder full scan target ≤ 2 s.
 - Use the existing Tauri/Rust/React patterns; no new UI framework.
 
@@ -141,7 +141,7 @@ Commit: `feat: classify game folders before indexing`
 ```rust
 pub struct DataDir { pub path: PathBuf, pub migrated_from: Option<PathBuf> }
 pub fn ensure_data_dir() -> std::io::Result<DataDir>;
-pub fn data_dir() -> PathBuf;          // ...\Entropy
+pub fn data_dir() -> PathBuf;          // ...\EntropyData
 pub fn legacy_data_dir() -> PathBuf;   // ...\AntropicLauncher
 pub(crate) fn migrate_dir(old: &Path, new: &Path) -> std::io::Result<bool>;
 pub fn rewrite_cover_prefix(conn: &Connection, old: &Path, new: &Path) -> Result<(), DbError>;
@@ -158,7 +158,7 @@ In `crates/core/tests/db.rs`:
 - [ ] **Step 2: Implement migration**
 
 `ensure_data_dir`:
-1. `new = LOCALAPPDATA/Entropy`; `old = LOCALAPPDATA/AntropicLauncher`.
+1. `new = LOCALAPPDATA/EntropyData`; `old = LOCALAPPDATA/AntropicLauncher`.
 2. If `new` absent and `old` exists, `migrate_dir`.
 3. `create_dir_all(new)`.
 4. Return `DataDir { path, migrated_from: Some(old) if migrated else None }`.
@@ -168,7 +168,7 @@ If rename fails, log and fall back to old path (`DataDir { old, None }`) so data
 
 - `lib.rs` uses `data_dir.path`; if `migrated_from` is `Some`, call `rewrite_cover_prefix` after `db::migrate`.
 - `tracker/src/main.rs` logs to `LOCALAPPDATA/Entropy/logs`.
-- Settings data path now shows `Entropy`.
+- Settings data path now shows `EntropyData`.
 
 - [ ] **Step 4: Rename visible product**
 
@@ -322,7 +322,7 @@ Set root, auto-scan, assert only `Ashen Vale` appears. Verify installed group/wh
 - [ ] **Step 4: Install and check Entropy**
 
 Install per-user; verify Start Menu/installer name `Entropy`, icon, data migration from `AntropicLauncher`, launch/auto-return, cover, settings.
-Uninstall and confirm `%LOCALAPPDATA%\Entropy` remains.
+Uninstall and confirm `%LOCALAPPDATA%\EntropyData` remains.
 
 - [ ] **Step 5: Update docs and commit**
 

@@ -49,6 +49,23 @@ const DENY_FOLDERS: &[&str] = &[
     "patches",
     "redist",
     "installers",
+    "antropiclauncher",
+    "entropy",
+    "7zip",
+    "battlenet",
+    "telegramdesktop",
+    "code",
+    "handy",
+    "obsidian",
+    "office",
+    "pms",
+    "gnh",
+    "zloemlaunche",
+    "exlauncher",
+    "bgmm",
+    "учебнаяпрограмма",
+    "лестницаобучения",
+    "learninglua",
 ];
 
 const DENY_EXE: &[&str] = &[
@@ -66,6 +83,33 @@ const DENY_PE: &[&str] = &[
     "benchmark",
     "dedicated server",
     "editor",
+    "telegram",
+    "obsidian",
+    "handy",
+    "battle.net",
+    "visual studio",
+    "typescript",
+    "esbuild",
+    "node.js",
+    "microsoft office",
+    "7-zip",
+    "winrar",
+    "discord",
+    "slack",
+    "zoom",
+    "steam",
+    "epic games",
+    "gog galaxy",
+    "uplay",
+    "riot",
+    "mod manager",
+    "antropic",
+    "entropy",
+    "pms",
+    "zloemu",
+    "learninglua",
+    "учебная программа",
+    "лестница обучения",
 ];
 
 pub fn classify(
@@ -101,6 +145,18 @@ pub fn classify(
             };
         }
     }
+
+    let max_size = usable.iter().map(|exe| exe.size).max().unwrap_or(0);
+    let has_game_evidence = signals.engine_marker
+        || signals.steam_marker
+        || signals.data_marker
+        || max_size >= 20 * 1024 * 1024
+        || (max_size >= 5 * 1024 * 1024
+            && pe.is_some_and(|info| {
+                info.product_name
+                    .as_deref()
+                    .is_some_and(|value| !value.trim().is_empty() && !is_generic(value))
+            }));
 
     let mut score = 0;
     if signals.engine_marker || signals.steam_marker {
@@ -149,7 +205,7 @@ pub fn classify(
     }
 
     Verdict {
-        is_game: score >= 4,
+        is_game: has_game_evidence && score >= 4,
         score,
     }
 }
@@ -296,5 +352,88 @@ mod tests {
             Some(&pe),
         );
         assert!(!result.is_game);
+    }
+}
+
+#[cfg(test)]
+mod app_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn exe(name: &str, size: u64) -> DiscoveredExe {
+        DiscoveredExe {
+            game_dir: PathBuf::from("game"),
+            exe_path: PathBuf::from(name),
+            depth: 0,
+            size,
+        }
+    }
+
+    #[test]
+    fn rejects_telegram_desktop() {
+        let pe = PeInfo {
+            product_name: Some("Telegram Desktop".into()),
+            company_name: Some("Telegram FZ-LLC".into()),
+            file_description: Some("Telegram Desktop".into()),
+            version: None,
+        };
+        let result = classify(
+            "Telegram Desktop",
+            &[exe("Telegram.exe", 240_000_000)],
+            &FolderSignals::default(),
+            Some(&pe),
+        );
+        assert!(!result.is_game);
+    }
+
+    #[test]
+    fn rejects_large_tool_without_game_evidence() {
+        let pe = PeInfo {
+            product_name: Some("Tool".into()),
+            company_name: Some("Some Company".into()),
+            file_description: Some("Tool".into()),
+            version: None,
+        };
+        let result = classify(
+            "Tool",
+            &[exe("tool.exe", 8_000_000)],
+            &FolderSignals::default(),
+            Some(&pe),
+        );
+        assert!(!result.is_game);
+    }
+}
+
+#[cfg(test)]
+mod marker_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn accepts_engine_marker_without_name_match() {
+        let exes = vec![
+            DiscoveredExe {
+                game_dir: PathBuf::from("game"),
+                exe_path: PathBuf::from("Ashen Vale.exe"),
+                depth: 0,
+                size: 800_000,
+            },
+            DiscoveredExe {
+                game_dir: PathBuf::from("game"),
+                exe_path: PathBuf::from("AshenVale.exe"),
+                depth: 0,
+                size: 800_000,
+            },
+        ];
+        let result = classify(
+            "Ambiguous",
+            &exes,
+            &FolderSignals {
+                engine_marker: true,
+                ..Default::default()
+            },
+            None,
+        );
+        assert!(result.is_game, "score {}", result.score);
     }
 }

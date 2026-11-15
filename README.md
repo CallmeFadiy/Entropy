@@ -58,7 +58,7 @@ npm run tauri build
 
 ## Данные
 
-`%LOCALAPPDATA%\Entropy\`
+`%LOCALAPPDATA%\EntropyData\`
 
 ```
 library.db          SQLite-база
@@ -70,8 +70,9 @@ pending\            журнал сессий, если база была зан
 ```
 
 При первом запуске Entropy переносит старый каталог
-`%LOCALAPPDATA%\AntropicLauncher` в новый и переписывает пути обложек. Если
-перенос не удался, приложение продолжает работать со старым каталогом.
+`%LOCALAPPDATA%\AntropicLauncher` в `%LOCALAPPDATA%\EntropyData` и переписывает
+пути обложек. Если перенос не удался, приложение продолжает работать со старым
+каталогом.
 
 ## Ограничения
 

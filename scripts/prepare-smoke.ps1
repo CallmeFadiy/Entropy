@@ -37,6 +37,7 @@ function New-Game([string]$Name, [string[]]$ExeNames) {
     foreach ($exe in $ExeNames) {
         Copy-Item $fixture (Join-Path $dir $exe) -Force
     }
+    Set-Content -Path (Join-Path $dir "UnityPlayer.dll") -Value "" -Encoding ascii
     Set-Content -Path (Join-Path $dir "readme.txt") -Value "smoke fixture: $Name" -Encoding utf8
     return $dir
 }
@@ -47,7 +48,22 @@ $ambiguous = New-Game "Ambiguous" @("Ashen Vale.exe", "AshenVale.exe")
 $longDir = Join-Path (Join-Path $games "Long Game") ("nested-" + ("x" * 110))
 New-Item -ItemType Directory -Force $longDir | Out-Null
 Copy-Item $fixture (Join-Path $longDir "LongGame.exe") -Force
+Set-Content -Path (Join-Path $longDir "UnityPlayer.dll") -Value "" -Encoding ascii
 $missing = New-Game "Missing Later" @("Missing.exe")
+
+# Deliberate non-games: an installer, a redist folder, a small tool and docs.
+$setup = Join-Path $games "Setup"
+New-Item -ItemType Directory -Force $setup | Out-Null
+Copy-Item $fixture (Join-Path $setup "setup.exe") -Force
+$redist = Join-Path $games "_CommonRedist"
+New-Item -ItemType Directory -Force $redist | Out-Null
+Copy-Item $fixture (Join-Path $redist "dxsetup.exe") -Force
+$tool = Join-Path $games "Tool"
+New-Item -ItemType Directory -Force $tool | Out-Null
+Copy-Item $fixture (Join-Path $tool "tool.exe") -Force
+$docs = Join-Path $games "Docs"
+New-Item -ItemType Directory -Force $docs | Out-Null
+Set-Content -Path (Join-Path $docs "readme.txt") -Value "manual" -Encoding utf8
 
 Add-Type -AssemblyName System.Drawing
 $cover = New-Object System.Drawing.Bitmap 600, 800
@@ -67,5 +83,6 @@ Write-Host "Run the launcher with isolated data:"
 Write-Host "  `$env:LOCALAPPDATA = '$data'"
 Write-Host "  & target\release\antropic-launcher.exe"
 Write-Host ""
-Write-Host "Then choose '$games' in onboarding, scan, and launch 'Ashen Vale'."
-Write-Host "After the first scan, delete '$missing' to test the missing state."
+Write-Host "Then choose '$games' in onboarding. Entropy should index only the"
+Write-Host "game folders, not Setup, _CommonRedist, Tool or Docs."
+Write-Host "To test missing, move '$ashen' outside '$games' and restart Entropy."

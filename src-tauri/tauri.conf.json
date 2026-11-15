@@ -29,7 +29,7 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$LOCALDATA/Entropy/covers/**",
+          "$LOCALDATA/EntropyData/covers/**",
           "$LOCALDATA/AntropicLauncher/covers/**"
         ]
       }

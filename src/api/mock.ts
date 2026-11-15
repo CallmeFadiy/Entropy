@@ -245,8 +245,8 @@ let settings: Settings = {
   rootPath: "D:\\Games",
   afterLaunch: "close",
   returnAfterGame: true,
-  dataDir: "%LOCALAPPDATA%\\Entropy",
-  dbPath: "%LOCALAPPDATA%\\Entropy\\library.db",
+  dataDir: "%LOCALAPPDATA%\\EntropyData",
+  dbPath: "%LOCALAPPDATA%\\EntropyData\\library.db",
   appVersion: "0.1.0",
 };
 
@@ -393,7 +393,7 @@ export const mockApi = {
   },
   async launchUntracked(_id: string): Promise<void> {},
   async makeBackup(): Promise<string> {
-    return "%LOCALAPPDATA%\\Entropy\\backups\\library-mock.db";
+    return "%LOCALAPPDATA%\\EntropyData\\backups\\library-mock.db";
   },
   async initialRoute(): Promise<InitialRoute> {
     return { gameId: null, error: null };
