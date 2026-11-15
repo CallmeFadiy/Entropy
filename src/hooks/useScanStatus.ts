@@ -38,15 +38,18 @@ export function useScanStatus() {
     };
   }, []);
 
-  const scan = useCallback(async () => {
+  const scan = useCallback(async (): Promise<string | null> => {
     setRunning(true);
     setProgress(null);
     setError(null);
     try {
       await api.scanLibrary();
+      return null;
     } catch (err) {
+      const message = errorMessage(err);
       setRunning(false);
-      setError(errorMessage(err));
+      setError(message);
+      return message;
     }
   }, []);
 

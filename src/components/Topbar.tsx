@@ -1,6 +1,5 @@
 import { RefreshCw, X } from "lucide-react";
 
-import { errorMessage } from "../lib/errors";
 import { useScanStatus } from "../hooks/useScanStatus";
 import { useToasts } from "../hooks/useToasts";
 import { Button } from "./Button";
@@ -10,11 +9,11 @@ export function Topbar() {
   const { push } = useToasts();
 
   async function start() {
-    try {
-      await scan();
+    const message = await scan();
+    if (message) {
+      push("error", message);
+    } else {
       push("info", "Сканирование запущено");
-    } catch (error) {
-      push("error", errorMessage(error));
     }
   }
 

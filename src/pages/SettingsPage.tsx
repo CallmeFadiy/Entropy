@@ -4,12 +4,14 @@ import {
   HardDrive,
   RefreshCw,
   ScrollText,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "../api/client";
 import type { Settings } from "../api/types";
 import { Button } from "../components/Button";
+import { useScanStatus } from "../hooks/useScanStatus";
 import { useToasts } from "../hooks/useToasts";
 import { errorMessage } from "../lib/errors";
 
@@ -17,6 +19,7 @@ export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { running, progress, scan: startScan, cancel } = useScanStatus();
   const { push } = useToasts();
 
   useEffect(() => {
@@ -55,14 +58,11 @@ export function SettingsPage() {
   }
 
   async function scan() {
-    setBusy(true);
-    try {
-      await api.scanLibrary();
+    const message = await startScan();
+    if (message) {
+      push("error", message);
+    } else {
       push("info", "Сканирование запущено");
-    } catch (err) {
-      push("error", errorMessage(err));
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -105,10 +105,24 @@ export function SettingsPage() {
               <FolderOpen size={15} />
               Выбрать папку
             </Button>
-            <Button variant="ghost" onClick={() => void scan()} disabled={busy}>
-              <RefreshCw size={15} />
-              Сканировать
-            </Button>
+            {running ? (
+              <>
+                <span className="scan-state" aria-live="polite">
+                  {progress?.total
+                    ? `Сканирую ${progress.checked}/${progress.total}`
+                    : "Сканирую…"}
+                </span>
+                <Button variant="ghost" onClick={() => void cancel()}>
+                  <X size={15} />
+                  Отмена
+                </Button>
+              </>
+            ) : (
+              <Button variant="ghost" onClick={() => void scan()} disabled={busy}>
+                <RefreshCw size={15} />
+                Сканировать
+              </Button>
+            )}
           </div>
         </div>
         <div className="setting-row">
