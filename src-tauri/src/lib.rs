@@ -1,5 +1,6 @@
 pub mod backup;
 pub mod commands;
+pub mod covers;
 pub mod error;
 pub mod images;
 pub mod launch;
