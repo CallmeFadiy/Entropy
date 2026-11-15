@@ -38,17 +38,44 @@ describe("useLaunch", () => {
     vi.useRealTimers();
   });
 
-  it("closes the window when the mode is close", async () => {
+  it("closes the window only after the game stays running", async () => {
+    vi.useFakeTimers();
     mocks.launchGame.mockResolvedValue({
       status: "running",
       sessionId: "s1",
       error: null,
     });
+    mocks.getGame.mockResolvedValue(pageWith("running"));
     const { result } = renderHook(() => useLaunch("ashen"), { wrapper });
     await act(async () => {
-      await result.current.launch();
+      const pending = result.current.launch();
+      await vi.advanceTimersByTimeAsync(1600);
+      await pending;
     });
-    await waitFor(() => expect(mocks.closeWindow).toHaveBeenCalled());
+    expect(mocks.closeWindow).toHaveBeenCalled();
+  });
+
+  it("keeps the window open when the game exits immediately", async () => {
+    vi.useFakeTimers();
+    mocks.launchGame.mockResolvedValue({
+      status: "running",
+      sessionId: "s1",
+      error: null,
+    });
+    mocks.getGame.mockResolvedValue({
+      sessions: [{ status: "ended", exitCode: 1, error: null }],
+    } as unknown as GamePage);
+    const { result } = renderHook(() => useLaunch("ashen"), { wrapper });
+    await act(async () => {
+      const pending = result.current.launch();
+      await vi.advanceTimersByTimeAsync(1600);
+      await pending;
+    });
+    expect(result.current.state).toBe("idle");
+    expect(
+      screen.getByText(/Игра завершилась сразу после запуска/),
+    ).toBeInTheDocument();
+    expect(mocks.closeWindow).not.toHaveBeenCalled();
   });
 
   it("keeps the window open and reports a failed launch", async () => {

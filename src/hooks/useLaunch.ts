@@ -32,7 +32,36 @@ export function useLaunch(gameId: string, onEnded?: () => void) {
         // If settings fail, keeping the window open is the safe choice.
       }
       if (afterLaunch === "close") {
-        await api.closeWindow();
+        // Do not hide the launcher until the game has survived its first
+        // moments. A stub launcher or a missing dependency can exit in under
+        // a second; closing immediately makes Entropy look like it restarted
+        // by itself and hides the real error.
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        try {
+          const page = await api.getGame(gameId);
+          const latest = page.sessions[0];
+          if (latest?.status === "running") {
+            await api.closeWindow();
+            return;
+          }
+          const detail =
+            latest?.error ??
+            (latest?.exitCode !== null && latest?.exitCode !== undefined
+              ? `код ${latest.exitCode}`
+              : null);
+          push(
+            "error",
+            detail
+              ? `Игра завершилась сразу после запуска (${detail}). Проверьте exe и зависимости.`
+              : "Игра завершилась сразу после запуска. Проверьте exe и зависимости.",
+          );
+        } catch (err) {
+          push(
+            "error",
+            `Не удалось подтвердить запуск игры: ${errorMessage(err)}`,
+          );
+        }
+        setState("idle");
         return;
       }
       setState("running");
