@@ -11,6 +11,7 @@ export interface GameCard {
   lastPlayed: string | null;
   addedAt: string;
   status: InstallationStatus;
+  hidden: boolean;
 }
 
 export interface GameDto {
@@ -26,6 +27,7 @@ export interface GameDto {
   accent: string | null;
   coverSource: string | null;
   manualFields: string[];
+  hidden: boolean;
 }
 
 export interface Candidate {
@@ -78,6 +80,7 @@ export interface Settings {
   afterLaunch: AfterLaunch;
   returnAfterGame: boolean;
   downloadCovers: boolean | null;
+  showHidden: boolean;
   dataDir: string;
   dbPath: string;
   appVersion: string;
@@ -88,6 +91,7 @@ export interface SettingsPatch {
   afterLaunch?: AfterLaunch;
   returnAfterGame?: boolean;
   downloadCovers?: boolean;
+  showHidden?: boolean;
 }
 
 export interface UpdateGamePatch {
@@ -97,6 +101,7 @@ export interface UpdateGamePatch {
   tags?: string[];
   args?: string;
   workingDir?: string;
+  hidden?: boolean;
 }
 
 export interface TopGame {

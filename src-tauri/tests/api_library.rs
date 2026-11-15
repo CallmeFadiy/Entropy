@@ -25,6 +25,7 @@ fn game() -> Game {
         release_year: None,
         tags: Vec::new(),
         favorite: false,
+        hidden: false,
         manual_fields: Vec::new(),
         created_at: now,
         updated_at: now,
@@ -159,6 +160,7 @@ fn update_marks_manual_fields_and_rejects_empty_title() {
         tags: Some(vec!["RPG".into()]),
         args: None,
         working_dir: None,
+        hidden: None,
     };
     let page = update_game(&conn, "g1", &patch, Utc::now(), data.path()).unwrap();
     assert_eq!(page.game.title, "Manual Name");
@@ -179,6 +181,59 @@ fn update_marks_manual_fields_and_rejects_empty_title() {
     )
     .unwrap_err();
     assert_eq!(error.code, "invalid_title");
+}
+
+#[test]
+fn hide_and_unhide_game_keeps_the_record() {
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+    seed(&conn);
+    let data = tempdir().unwrap();
+
+    let hidden = update_game(
+        &conn,
+        "g1",
+        &UpdateGameDto {
+            hidden: Some(true),
+            ..Default::default()
+        },
+        Utc::now(),
+        data.path(),
+    )
+    .unwrap();
+    assert!(hidden.game.hidden);
+
+    let cards = list_games(&conn, data.path()).unwrap();
+    let card = cards.iter().find(|card| card.id == "g1").unwrap();
+    assert!(card.hidden);
+
+    // A regular edit must not reset the visibility flag.
+    let edited = update_game(
+        &conn,
+        "g1",
+        &UpdateGameDto {
+            notes: Some("still hidden".into()),
+            ..Default::default()
+        },
+        Utc::now(),
+        data.path(),
+    )
+    .unwrap();
+    assert!(edited.game.hidden);
+    assert_eq!(edited.game.notes, "still hidden");
+
+    let visible = update_game(
+        &conn,
+        "g1",
+        &UpdateGameDto {
+            hidden: Some(false),
+            ..Default::default()
+        },
+        Utc::now(),
+        data.path(),
+    )
+    .unwrap();
+    assert!(!visible.game.hidden);
 }
 
 #[test]

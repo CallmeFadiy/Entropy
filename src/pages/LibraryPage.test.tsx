@@ -17,6 +17,7 @@ const games: GameCard[] = [
     lastPlayed: "2026-10-24T19:00:00Z",
     addedAt: "2026-01-01T00:00:00Z",
     status: "missing",
+    hidden: false,
   },
   {
     id: "ashen",
@@ -28,11 +29,13 @@ const games: GameCard[] = [
     lastPlayed: "2026-11-14T20:00:00Z",
     addedAt: "2026-01-01T00:00:00Z",
     status: "installed",
+    hidden: false,
   },
 ];
 
 const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
+  getSettings: vi.fn(),
   onScanDone: vi.fn(),
   onCoverUpdated: vi.fn(),
 }));
@@ -41,6 +44,19 @@ vi.mock("../api/client", () => ({
   api: mocks,
   toAssetUrl: (path: string | null) => path,
 }));
+
+const hiddenGame: GameCard = {
+  id: "hidden",
+  title: "Скрытая Игра",
+  coverFile: null,
+  accent: null,
+  totalSec: 600,
+  sessionCount: 1,
+  lastPlayed: null,
+  addedAt: "2026-01-01T00:00:00Z",
+  status: "installed",
+  hidden: true,
+};
 
 function renderPage() {
   return render(
@@ -53,9 +69,11 @@ function renderPage() {
 describe("LibraryPage", () => {
   beforeEach(() => {
     mocks.listGames.mockReset();
+    mocks.getSettings.mockReset();
     mocks.onScanDone.mockReset();
     mocks.onCoverUpdated.mockReset();
     mocks.listGames.mockResolvedValue(games);
+    mocks.getSettings.mockResolvedValue({ showHidden: false });
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onCoverUpdated.mockResolvedValue(() => undefined);
   });
@@ -79,5 +97,25 @@ describe("LibraryPage", () => {
     const cards = screen.getAllByTestId("game-card");
     expect(cards).toHaveLength(1);
     expect(cards[0]).toHaveTextContent("Стальная Тень");
+  });
+
+  it("hides hidden games by default", async () => {
+    mocks.listGames.mockResolvedValue([...games, hiddenGame]);
+    renderPage();
+    const cards = await screen.findAllByTestId("game-card");
+    expect(cards).toHaveLength(2);
+    expect(screen.queryByText("Скрытые")).not.toBeInTheDocument();
+    expect(screen.queryByText("Скрытая Игра")).not.toBeInTheDocument();
+  });
+
+  it("shows a hidden group when the setting is enabled", async () => {
+    mocks.listGames.mockResolvedValue([...games, hiddenGame]);
+    mocks.getSettings.mockResolvedValue({ showHidden: true });
+    renderPage();
+    const cards = await screen.findAllByTestId("game-card");
+    expect(cards).toHaveLength(3);
+    expect(screen.getByText("Скрытые")).toBeInTheDocument();
+    expect(cards[2]).toHaveAttribute("data-hidden", "true");
+    expect(cards[2]).toHaveTextContent("Скрытая Игра");
   });
 });

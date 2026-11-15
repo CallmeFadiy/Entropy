@@ -1,5 +1,7 @@
 import {
   ArrowLeft,
+  Eye,
+  EyeOff,
   FolderOpen,
   ImagePlus,
   Pencil,
@@ -41,6 +43,7 @@ export function GamePage() {
   } = useLaunch(id ?? "", reload);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [hideOpen, setHideOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshingCover, setRefreshingCover] = useState(false);
   const [title, setTitle] = useState("");
@@ -191,6 +194,25 @@ export function GamePage() {
     }
   }
 
+  async function setHidden(hidden: boolean) {
+    setBusy(true);
+    try {
+      await api.updateGame(game.id, { hidden });
+      setHideOpen(false);
+      if (hidden) {
+        push("success", "Игра скрыта. Включите «Показать скрытые игры» в настройках, чтобы вернуть её.");
+        navigate("/");
+        return;
+      }
+      await reload();
+      push("success", "Игра снова в библиотеке");
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function openFolder() {
     void api.openGameFolder(game.id).catch((err) => push("error", errorMessage(err)));
   }
@@ -228,6 +250,7 @@ export function GamePage() {
               <h1 className="hero__title">{game.title}</h1>
             </div>
             <div className="chips">
+              {game.hidden ? <span className="chip chip--hidden">СКРЫТА</span> : null}
               {game.tags.slice(0, 3).map((tag) => (
                 <span className="chip" key={tag}>
                   {tag}
@@ -418,6 +441,19 @@ export function GamePage() {
                 <RefreshCw size={15} />
                 Переподключить
               </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (game.hidden) void setHidden(false);
+                  else setHideOpen(true);
+                }}
+                disabled={busy}
+              >
+                {game.hidden ? <Eye size={15} /> : <EyeOff size={15} />}
+                {game.hidden
+                  ? "Показать в библиотеке"
+                  : "Скрыть из библиотеки"}
+              </Button>
               <Button variant="danger" onClick={() => setDeleteOpen(true)}>
                 <Trash2 size={15} />
                 Удалить из библиотеки
@@ -497,6 +533,31 @@ export function GamePage() {
         <p>
           Windows покажет запрос UAC. Лаунчер не сможет записать время этой
           сессии, но игра запустится.
+        </p>
+      </Dialog>
+
+      <Dialog
+        open={hideOpen}
+        title="Скрыть игру из библиотеки?"
+        onClose={() => setHideOpen(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setHideOpen(false)}>
+              Отмена
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void setHidden(true)}
+              disabled={busy}
+            >
+              Скрыть
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Игра исчезнет из основной библиотеки, но останется в базе со
+          статистикой. Вернуть её можно в настройках: «Показать скрытые игры».
         </p>
       </Dialog>
 

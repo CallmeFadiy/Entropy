@@ -1,14 +1,15 @@
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { api } from "../api/client";
 import type { GameCard as GameCardDto } from "../api/types";
 import { EmptyState } from "../components/EmptyState";
 import { GamePosterCard } from "../components/GamePosterCard";
 import { useLibrary } from "../hooks/useLibrary";
 import { formatDuration } from "../lib/format";
 import {
-  groupGames,
+  groupGamesWithHidden,
   searchGames,
   type Sort,
 } from "../lib/library";
@@ -55,19 +56,42 @@ function GameGroup({
 export function LibraryPage() {
   const { games, loading, error } = useLibrary();
   const [search, setSearch] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let alive = true;
+    void api
+      .getSettings()
+      .then((settings) => {
+        if (alive) setShowHidden(settings.showHidden);
+      })
+      .catch(() => {
+        // Hidden games stay hidden if settings cannot be read.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const sort = (sorts.some((item) => item.value === params.get("sort"))
     ? params.get("sort")
     : "title") as Sort;
 
   const grouped = useMemo(
-    () => groupGames(searchGames(games, search), sort),
-    [games, search, sort],
+    () => groupGamesWithHidden(searchGames(games, search), showHidden, sort),
+    [games, search, showHidden, sort],
   );
-  const visibleCount = grouped.installed.length + grouped.missing.length;
-  const installed = games.filter((game) => game.status !== "missing").length;
+  const visibleCount =
+    grouped.installed.length + grouped.missing.length + grouped.hidden.length;
+  const installed = games.filter(
+    (game) => !game.hidden && game.status !== "missing",
+  ).length;
+  const hiddenCount = games.filter((game) => game.hidden).length;
+  const visibleGames = games.filter((game) => showHidden || !game.hidden);
+  const allHidden = hiddenCount > 0 && games.every((game) => game.hidden);
+  const hiddenHint = hiddenCount > 0 && !showHidden && !search.trim();
 
   function setSort(value: string) {
     const next = new URLSearchParams(params);
@@ -83,12 +107,13 @@ export function LibraryPage() {
           <div className="library__eyebrow">// INDEX</div>
           <h2>Игры</h2>
           <div className="library__meta">
-            {games.length} записей · {installed} на диске
-            {games.length
+            {visibleGames.length} записей · {installed} на диске
+            {visibleGames.length
               ? ` · ${formatDuration(
-                  games.reduce((sum, game) => sum + game.totalSec, 0),
+                  visibleGames.reduce((sum, game) => sum + game.totalSec, 0),
                 )} всего`
               : ""}
+            {showHidden && hiddenCount ? ` · ${hiddenCount} скрыто` : ""}
           </div>
         </div>
         <div className="library__tools">
@@ -122,14 +147,22 @@ export function LibraryPage() {
         <div className="library__loading">Индексирую библиотеку…</div>
       ) : visibleCount === 0 ? (
         <EmptyState
-          title={games.length ? "Ничего не найдено" : "Игр пока нет"}
+          title={
+            allHidden && !showHidden
+              ? "Все игры скрыты"
+              : games.length
+                ? "Ничего не найдено"
+                : "Игр пока нет"
+          }
           description={
-            games.length
-              ? "Попробуйте изменить запрос."
-              : "Выберите папку в настройках — Entropy найдёт игры сама."
+            allHidden && !showHidden
+              ? "Скрытые игры не показываются в библиотеке. Включите «Показать скрытые игры» в настройках."
+              : games.length
+                ? "Попробуйте изменить запрос."
+                : "Выберите папку в настройках — Entropy найдёт игры сама."
           }
           action={
-            !games.length ? (
+            !games.length || (allHidden && !showHidden) ? (
               <button className="btn btn--ghost" onClick={() => navigate("/settings")}>
                 Открыть настройки
               </button>
@@ -148,8 +181,22 @@ export function LibraryPage() {
             games={grouped.missing}
             onOpen={(id) => navigate(`/game/${id}`)}
           />
+          {showHidden && grouped.hidden.length ? (
+            <GameGroup
+              label="Скрытые"
+              games={grouped.hidden}
+              onOpen={(id) => navigate(`/game/${id}`)}
+            />
+          ) : null}
         </div>
       )}
+
+      {hiddenHint && visibleCount > 0 ? (
+        <div className="library__hint">
+          Скрыто игр: {hiddenCount}. Включите «Показать скрытые игры» в настройках,
+          чтобы увидеть их.
+        </div>
+      ) : null}
     </section>
   );
 }

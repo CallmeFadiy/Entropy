@@ -46,6 +46,7 @@ function page(
       backdropFile: null,
       accent: "#d9a441",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {

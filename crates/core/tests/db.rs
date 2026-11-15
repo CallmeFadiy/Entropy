@@ -17,6 +17,7 @@ fn test_game(id: &str) -> Game {
         release_year: None,
         tags: Vec::new(),
         favorite: false,
+        hidden: false,
         manual_fields: Vec::new(),
         created_at: now,
         updated_at: now,
@@ -54,7 +55,7 @@ fn migrate_creates_schema_and_view() {
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 1);
+    assert_eq!(version, 2);
     let view: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='game_stats'",
@@ -63,6 +64,45 @@ fn migrate_creates_schema_and_view() {
         )
         .unwrap();
     assert_eq!(view, 1);
+}
+
+#[test]
+fn migrates_v1_database_and_adds_hidden_column() {
+    let mut conn = open_in_memory().unwrap();
+    conn.execute_batch(
+        "CREATE TABLE games (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            sort_title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            cover_path TEXT,
+            backdrop_path TEXT,
+            accent TEXT,
+            developer TEXT,
+            release_year INTEGER,
+            tags TEXT NOT NULL DEFAULT '[]',
+            favorite INTEGER NOT NULL DEFAULT 0,
+            manual_fields TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        PRAGMA user_version = 1;",
+    )
+    .unwrap();
+    migrate(&mut conn).unwrap();
+    let version: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, 2);
+    let hidden_columns: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('games') WHERE name = 'hidden'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(hidden_columns, 1);
 }
 
 #[test]

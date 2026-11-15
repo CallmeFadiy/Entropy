@@ -159,6 +159,26 @@ export function SettingsPage() {
             <span />
           </label>
         </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Показать скрытые игры</div>
+            <div className="setting-hint">
+              В библиотеке появится категория «Скрытые». Скрыть игру можно только
+              на её странице.
+            </div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              aria-label="Показать скрытые игры"
+              checked={settings.showHidden}
+              onChange={(event) =>
+                void save({ showHidden: event.target.checked })
+              }
+            />
+            <span />
+          </label>
+        </div>
       </section>
 
       <section className="panel settings-section">

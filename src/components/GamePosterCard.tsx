@@ -14,13 +14,15 @@ export function GamePosterCard({ game, onOpen }: GamePosterCardProps) {
   const cover = toAssetUrl(game.coverFile);
   const accent = game.accent ?? "#a78bfa";
   const missing = game.status === "missing";
+  const badge = game.hidden ? "HIDDEN" : missing ? "MISSING" : "ON DISK";
 
   return (
     <button
       type="button"
-      className={`game-tile${missing ? " is-missing" : ""}`}
+      className={`game-tile${missing ? " is-missing" : ""}${game.hidden ? " is-hidden" : ""}`}
       data-testid="game-card"
       data-status={game.status}
+      data-hidden={game.hidden ? "true" : "false"}
       onClick={onOpen}
     >
       <span
@@ -39,8 +41,10 @@ export function GamePosterCard({ game, onOpen }: GamePosterCardProps) {
               }
         }
       >
-        <span className={`game-tile__badge${missing ? " is-missing" : ""}`}>
-          {missing ? "MISSING" : "ON DISK"}
+        <span
+          className={`game-tile__badge${missing ? " is-missing" : ""}${game.hidden ? " is-hidden" : ""}`}
+        >
+          {badge}
         </span>
         {missing ? null : (
           <span className="game-tile__play" aria-hidden="true">

@@ -2772,3 +2772,26 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.library__hint {
+  margin-top: 12px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+.game-tile__badge.is-hidden {
+  border-color: var(--line-2);
+  color: var(--accent);
+}
+
+.game-tile.is-hidden .game-tile__cover {
+  filter: grayscale(0.55) brightness(0.78);
+}
+
+.chip--hidden {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(167, 139, 250, 0.08);
+  color: var(--accent);
+}

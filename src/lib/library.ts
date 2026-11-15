@@ -44,3 +44,19 @@ export function groupGames(games: GameCard[], sort: Sort) {
     missing: sorted.filter((game) => game.status === "missing"),
   };
 }
+
+export function groupGamesWithHidden(
+  games: GameCard[],
+  showHidden: boolean,
+  sort: Sort,
+) {
+  const visible = showHidden ? games : games.filter((game) => !game.hidden);
+  const regular = visible.filter((game) => !game.hidden);
+  return {
+    ...groupGames(regular, sort),
+    hidden: sortGames(
+      visible.filter((game) => game.hidden),
+      sort,
+    ),
+  };
+}

@@ -24,6 +24,7 @@ const settings: Settings = {
   afterLaunch: "close",
   returnAfterGame: true,
   downloadCovers: null,
+  showHidden: false,
   dataDir: "C:\\data",
   dbPath: "C:\\data\\library.db",
   appVersion: "0.1.0",

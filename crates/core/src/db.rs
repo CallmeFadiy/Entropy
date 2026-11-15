@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const GAME_COLUMNS: &str = "id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, manual_fields, created_at, updated_at";
+const GAME_COLUMNS: &str = "id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, hidden, manual_fields, created_at, updated_at";
 const INSTALL_COLUMNS: &str = "id, game_id, root_path, exe_path, working_dir, args, status, launch_candidates, manual_install_fields, fingerprint_strong, fingerprint_weak, exe_size, install_size_bytes, size_checked_at, version, last_seen_at, added_at";
 const SESSION_COLUMNS: &str = "id, game_id, installation_id, started_at, ended_at, last_heartbeat, duration_sec, exit_code, status, error, tracker_pid, created_at";
 
@@ -24,6 +24,7 @@ CREATE TABLE games (
   release_year   INTEGER,
   tags           TEXT NOT NULL DEFAULT '[]',
   favorite       INTEGER NOT NULL DEFAULT 0,
+  hidden         INTEGER NOT NULL DEFAULT 0,
   manual_fields  TEXT NOT NULL DEFAULT '[]',
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL
@@ -123,15 +124,20 @@ fn configure(conn: &Connection) -> Result<(), DbError> {
 
 pub fn migrate(conn: &mut Connection) -> Result<(), DbError> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 1 {
+    if version > 2 {
         return Err(DbError::InvalidData(format!(
-            "database schema version {version} is newer than supported 1"
+            "database schema version {version} is newer than supported 2"
         )));
     }
     if version == 0 {
         let tx = conn.transaction()?;
         tx.execute_batch(SCHEMA)?;
-        tx.pragma_update(None, "user_version", 1)?;
+        tx.pragma_update(None, "user_version", 2)?;
+        tx.commit()?;
+    } else if version == 1 {
+        let tx = conn.transaction()?;
+        tx.execute_batch("ALTER TABLE games ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")?;
+        tx.pragma_update(None, "user_version", 2)?;
         tx.commit()?;
     }
     Ok(())
@@ -153,8 +159,8 @@ pub fn rewrite_cover_prefix(conn: &Connection, old: &Path, new: &Path) -> Result
 
 pub fn insert_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
     conn.execute(
-        "INSERT INTO games (id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, manual_fields, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+        "INSERT INTO games (id, title, sort_title, description, notes, cover_path, backdrop_path, accent, developer, release_year, tags, favorite, hidden, manual_fields, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             game.id,
             game.title,
@@ -168,6 +174,7 @@ pub fn insert_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
             game.release_year,
             serde_json::to_string(&game.tags)?,
             if game.favorite { 1i64 } else { 0i64 },
+            if game.hidden { 1i64 } else { 0i64 },
             serde_json::to_string(&game.manual_fields)?,
             to_db(game.created_at),
             to_db(game.updated_at),
@@ -228,7 +235,7 @@ pub fn installation_for_game(
 
 pub fn update_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
     conn.execute(
-        "UPDATE games SET title = ?2, sort_title = ?3, description = ?4, notes = ?5, cover_path = ?6, backdrop_path = ?7, accent = ?8, developer = ?9, release_year = ?10, tags = ?11, favorite = ?12, manual_fields = ?13, updated_at = ?14 WHERE id = ?1",
+        "UPDATE games SET title = ?2, sort_title = ?3, description = ?4, notes = ?5, cover_path = ?6, backdrop_path = ?7, accent = ?8, developer = ?9, release_year = ?10, tags = ?11, favorite = ?12, hidden = ?13, manual_fields = ?14, updated_at = ?15 WHERE id = ?1",
         params![
             game.id,
             game.title,
@@ -242,6 +249,7 @@ pub fn update_game(conn: &Connection, game: &Game) -> Result<(), DbError> {
             game.release_year,
             serde_json::to_string(&game.tags)?,
             if game.favorite { 1i64 } else { 0i64 },
+            if game.hidden { 1i64 } else { 0i64 },
             serde_json::to_string(&game.manual_fields)?,
             to_db(game.updated_at),
         ],
@@ -487,7 +495,7 @@ pub fn reconcile_sessions(
 
 fn row_to_game(row: &Row<'_>) -> Result<Game, DbError> {
     let tags: String = row.get(10)?;
-    let manual: String = row.get(12)?;
+    let manual: String = row.get(13)?;
     Ok(Game {
         id: row.get(0)?,
         title: row.get(1)?,
@@ -501,9 +509,10 @@ fn row_to_game(row: &Row<'_>) -> Result<Game, DbError> {
         release_year: row.get(9)?,
         tags: serde_json::from_str(&tags)?,
         favorite: row.get::<_, i64>(11)? != 0,
+        hidden: row.get::<_, i64>(12)? != 0,
         manual_fields: serde_json::from_str(&manual)?,
-        created_at: from_db(&row.get::<_, String>(13)?)?,
-        updated_at: from_db(&row.get::<_, String>(14)?)?,
+        created_at: from_db(&row.get::<_, String>(14)?)?,
+        updated_at: from_db(&row.get::<_, String>(15)?)?,
     })
 }
 

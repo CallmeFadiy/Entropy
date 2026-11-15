@@ -17,6 +17,7 @@ pub struct Game {
     pub release_year: Option<i32>,
     pub tags: Vec<String>,
     pub favorite: bool,
+    pub hidden: bool,
     pub manual_fields: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

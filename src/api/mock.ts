@@ -51,6 +51,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#d9a441",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -89,6 +90,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#ff4d8d",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -126,6 +128,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#d05a5a",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -163,6 +166,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#6fae8a",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -196,6 +200,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#7d8cff",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -229,6 +234,7 @@ const pages: Record<string, GamePage> = {
       backdropFile: null,
       accent: "#e0b1a4",
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {
@@ -255,6 +261,7 @@ let settings: Settings = {
   afterLaunch: "close",
   returnAfterGame: true,
   downloadCovers: null,
+  showHidden: false,
   dataDir: "%LOCALAPPDATA%\\EntropyData",
   dbPath: "%LOCALAPPDATA%\\EntropyData\\library.db",
   appVersion: "0.1.0",
@@ -281,6 +288,7 @@ function toCard(page: GamePage): GameCard {
     lastPlayed: page.stats.lastPlayed,
     addedAt: daysAgo(40),
     status: page.installation?.status ?? "missing",
+    hidden: page.game.hidden,
   };
 }
 
@@ -362,6 +370,7 @@ export const mockApi = {
     if (patch.workingDir !== undefined && page.installation) {
       page.installation.workingDir = patch.workingDir;
     }
+    if (patch.hidden !== undefined) page.game.hidden = patch.hidden;
     return structuredClone(page);
   },
   async setGameCover(id: string): Promise<GamePage> {

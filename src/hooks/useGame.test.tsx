@@ -27,6 +27,7 @@ function page(bytes: number | null): GamePage {
       backdropFile: null,
       accent: null,
       coverSource: null,
+      hidden: false,
       manualFields: [],
     },
     installation: {

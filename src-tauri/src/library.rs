@@ -18,6 +18,7 @@ pub struct GameCardDto {
     pub last_played: Option<String>,
     pub added_at: String,
     pub status: String,
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -35,6 +36,7 @@ pub struct GameDto {
     pub accent: Option<String>,
     pub cover_source: Option<String>,
     pub manual_fields: Vec<String>,
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -101,6 +103,7 @@ pub struct UpdateGameDto {
     pub tags: Option<Vec<String>>,
     pub args: Option<String>,
     pub working_dir: Option<String>,
+    pub hidden: Option<bool>,
 }
 
 pub fn list_games(
@@ -133,6 +136,7 @@ pub fn list_games(
                 .as_ref()
                 .map(|installation| status_string(installation.status))
                 .unwrap_or_else(|| "missing".into()),
+            hidden: game.hidden,
         });
     }
     Ok(cards)
@@ -211,6 +215,9 @@ pub fn update_game(
     if let Some(tags) = &patch.tags {
         game.tags = tags.clone();
         push_manual(&mut game.manual_fields, "tags");
+    }
+    if let Some(hidden) = patch.hidden {
+        game.hidden = hidden;
     }
     game.updated_at = now;
     db::update_game(conn, &game)?;
@@ -396,6 +403,7 @@ fn to_game_dto(game: &Game, data_dir: &Path) -> GameDto {
         accent: game.accent.clone(),
         cover_source: cover_source(game),
         manual_fields: game.manual_fields.clone(),
+        hidden: game.hidden,
     }
 }
 

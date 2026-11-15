@@ -26,6 +26,7 @@ fn game(id: &str, title: &str, cover_path: Option<&Path>, manual: bool) -> Game 
         release_year: None,
         tags: Vec::new(),
         favorite: false,
+        hidden: false,
         manual_fields: if manual {
             vec!["cover".into()]
         } else {

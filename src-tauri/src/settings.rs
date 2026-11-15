@@ -11,6 +11,7 @@ pub struct SettingsDto {
     pub after_launch: String,
     pub return_after_game: bool,
     pub download_covers: Option<bool>,
+    pub show_hidden: bool,
     pub data_dir: String,
     pub db_path: String,
     pub app_version: String,
@@ -23,6 +24,7 @@ pub struct SettingsPatchDto {
     pub after_launch: Option<String>,
     pub return_after_game: Option<bool>,
     pub download_covers: Option<bool>,
+    pub show_hidden: Option<bool>,
 }
 
 pub fn get_settings(
@@ -37,6 +39,9 @@ pub fn get_settings(
             .map(|value| value != "0")
             .unwrap_or(true),
         download_covers: get_setting(conn, "download_covers")?.map(|value| value != "0"),
+        show_hidden: get_setting(conn, "show_hidden")?
+            .map(|value| value != "0")
+            .unwrap_or(false),
         data_dir: data_dir.to_string_lossy().to_string(),
         db_path: data_dir.join("library.db").to_string_lossy().to_string(),
         app_version: app_version.to_string(),
@@ -75,6 +80,9 @@ pub fn set_settings(
             "download_covers",
             if download_covers { "1" } else { "0" },
         )?;
+    }
+    if let Some(show_hidden) = patch.show_hidden {
+        put_setting(conn, "show_hidden", if show_hidden { "1" } else { "0" })?;
     }
     get_settings(conn, data_dir, app_version)
 }

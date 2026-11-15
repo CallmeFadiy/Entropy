@@ -25,6 +25,7 @@ fn seed(tmp: &Path) -> PathBuf {
         release_year: None,
         tags: Vec::new(),
         favorite: false,
+        hidden: false,
         manual_fields: Vec::new(),
         created_at: now,
         updated_at: now,

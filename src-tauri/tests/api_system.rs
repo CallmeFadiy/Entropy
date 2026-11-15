@@ -26,6 +26,7 @@ fn game() -> Game {
         release_year: None,
         tags: Vec::new(),
         favorite: false,
+        hidden: false,
         manual_fields: Vec::new(),
         created_at: now,
         updated_at: now,
@@ -103,11 +104,13 @@ fn settings_round_trip_and_validation() {
         after_launch: Some("keep".into()),
         return_after_game: Some(false),
         download_covers: Some(true),
+        show_hidden: Some(true),
     };
     let saved = set_settings(&conn, &patch, data.path(), "0.1.0").unwrap();
     assert_eq!(saved.after_launch, "keep");
     assert!(!saved.return_after_game);
     assert_eq!(saved.download_covers, Some(true));
+    assert!(saved.show_hidden);
     assert_eq!(
         saved.root_path.as_deref(),
         Some(root.path().to_string_lossy().as_ref())
@@ -220,7 +223,7 @@ fn creates_a_daily_backup() {
     let version: i64 = backup
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 1);
+    assert_eq!(version, 2);
 }
 
 #[test]
