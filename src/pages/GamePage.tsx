@@ -342,7 +342,11 @@ export function GamePage() {
               <span>сессий</span>
             </div>
             <div className="stat">
-              <b>{formatShortDate(page.stats.lastPlayed)}</b>
+              <b>
+                {page.stats.lastPlayed
+                  ? formatShortDate(page.stats.lastPlayed)
+                  : "—"}
+              </b>
               <span>запуск</span>
             </div>
           </section>
