@@ -18,6 +18,7 @@ import { SessionsTable } from "../components/SessionsTable";
 import { useGame } from "../hooks/useGame";
 import { useLaunch } from "../hooks/useLaunch";
 import { useToasts } from "../hooks/useToasts";
+import { coverSourceLabel } from "../lib/covers";
 import { errorMessage } from "../lib/errors";
 import {
   formatBytes,
@@ -41,6 +42,7 @@ export function GamePage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshingCover, setRefreshingCover] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
@@ -82,6 +84,7 @@ export function GamePage() {
   const needsChoice = page.needsChoice;
   const accent = game.accent ?? "#d9a441";
   const cover = toAssetUrl(game.coverFile);
+  const sourceLabel = coverSourceLabel(game.coverSource);
   const coverStyle = cover
     ? {
         backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.55)), url("${cover}")`,
@@ -140,6 +143,18 @@ export function GamePage() {
       push("success", "Обложка обновлена");
     } catch (err) {
       push("error", errorMessage(err));
+    }
+  }
+
+  async function refreshCover() {
+    setRefreshingCover(true);
+    try {
+      await api.refreshCover(game.id);
+      push("info", "Обновление обложки запущено");
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setRefreshingCover(false);
     }
   }
 
@@ -206,6 +221,9 @@ export function GamePage() {
               {game.developer ?? "Неизвестный разработчик"}
               {game.releaseYear ? ` · ${game.releaseYear}` : ""}
             </div>
+            {sourceLabel ? (
+              <div className="hero__cover-source">Обложка: {sourceLabel}</div>
+            ) : null}
             <div className="hero__title-row">
               <h1 className="hero__title">{game.title}</h1>
             </div>
@@ -378,6 +396,16 @@ export function GamePage() {
           <section className="panel">
             <h3>Действия</h3>
             <div className="action-list">
+              {!game.manualFields.includes("cover") ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => void refreshCover()}
+                  disabled={refreshingCover}
+                >
+                  <RefreshCw size={15} className={refreshingCover ? "spin" : undefined} />
+                  Обновить обложку
+                </Button>
+              ) : null}
               <Button variant="ghost" onClick={() => void pickCover()}>
                 <ImagePlus size={15} />
                 Заменить обложку

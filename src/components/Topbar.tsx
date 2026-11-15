@@ -1,12 +1,16 @@
 import { useLocation } from "react-router-dom";
 
+import { useCoversStatus } from "../hooks/useCoversStatus";
 import { useScanStatus } from "../hooks/useScanStatus";
 
 export function Topbar() {
   const location = useLocation();
   const { running, progress } = useScanStatus();
+  const covers = useCoversStatus();
   const checked = progress?.checked ?? 0;
   const total = progress?.total ?? null;
+  const coverDone = covers.progress?.done ?? 0;
+  const coverTotal = covers.progress?.total ?? 0;
   const section = location.pathname.startsWith("/game")
     ? "GAME"
     : location.pathname === "/stats"
@@ -24,7 +28,11 @@ export function Topbar() {
           ? total
             ? `ИНДЕКСИРУЮ ${checked}/${total}`
             : "ИНДЕКСИРУЮ…"
-          : "ЛОКАЛЬНЫЙ ИНДЕКС"}
+          : covers.running
+            ? coverTotal
+              ? `ОБЛОЖКИ ${coverDone}/${coverTotal}`
+              : "ОБЛОЖКИ…"
+            : "ЛОКАЛЬНЫЙ ИНДЕКС"}
       </span>
       <div className="avatar" title="Локальный профиль">
         EN

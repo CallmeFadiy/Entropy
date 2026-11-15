@@ -35,5 +35,27 @@ export function useLibrary() {
     return () => stop?.();
   }, [reload]);
 
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    void api
+      .onCoverUpdated((event) => {
+        setGames((current) =>
+          current.map((game) =>
+            game.id === event.gameId
+              ? {
+                  ...game,
+                  coverFile: event.coverFile,
+                  accent: event.accent ?? game.accent,
+                }
+              : game,
+          ),
+        );
+      })
+      .then((unlisten) => {
+        stop = unlisten;
+      });
+    return () => stop?.();
+  }, []);
+
   return { games, loading, error, reload };
 }

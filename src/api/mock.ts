@@ -1,4 +1,7 @@
 import type {
+  CoverUpdated,
+  CoversProgress,
+  CoversSummary,
   GameCard,
   GamePage,
   GameSizeEvent,
@@ -47,6 +50,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#d9a441",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -84,6 +88,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#ff4d8d",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -120,6 +125,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#d05a5a",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -156,6 +162,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#6fae8a",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -188,6 +195,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#7d8cff",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -220,6 +228,7 @@ const pages: Record<string, GamePage> = {
       coverFile: null,
       backdropFile: null,
       accent: "#e0b1a4",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -256,6 +265,9 @@ const listeners = {
   done: [] as Array<(summary: ScanSummary) => void>,
   error: [] as Array<(message: string) => void>,
   size: [] as Array<(event: GameSizeEvent) => void>,
+  covers: [] as Array<(event: CoversProgress) => void>,
+  coverUpdated: [] as Array<(event: CoverUpdated) => void>,
+  coversDone: [] as Array<(summary: CoversSummary) => void>,
 };
 
 function toCard(page: GamePage): GameCard {
@@ -389,6 +401,13 @@ export const mockApi = {
       }
     }, 120);
   },
+  async refreshCovers(): Promise<void> {
+    listeners.covers.forEach((listener) => listener({ done: 0, total: 0 }));
+    listeners.coversDone.forEach((listener) =>
+      listener({ updated: 0, skipped: 0, failed: 0 }),
+    );
+  },
+  async refreshCover(_id: string): Promise<void> {},
   async launchGame(_id: string): Promise<LaunchResult> {
     return { status: "running", sessionId: "mock-session", error: null };
   },
@@ -438,6 +457,34 @@ export const mockApi = {
     listeners.size.push(listener);
     return () => {
       listeners.size = listeners.size.filter((item) => item !== listener);
+    };
+  },
+  async onCoversProgress(
+    listener: (event: CoversProgress) => void,
+  ): Promise<() => void> {
+    listeners.covers.push(listener);
+    return () => {
+      listeners.covers = listeners.covers.filter((item) => item !== listener);
+    };
+  },
+  async onCoverUpdated(
+    listener: (event: CoverUpdated) => void,
+  ): Promise<() => void> {
+    listeners.coverUpdated.push(listener);
+    return () => {
+      listeners.coverUpdated = listeners.coverUpdated.filter(
+        (item) => item !== listener,
+      );
+    };
+  },
+  async onCoversDone(
+    listener: (summary: CoversSummary) => void,
+  ): Promise<() => void> {
+    listeners.coversDone.push(listener);
+    return () => {
+      listeners.coversDone = listeners.coversDone.filter(
+        (item) => item !== listener,
+      );
     };
   },
   async onOpenGame(_listener: (gameId: string) => void): Promise<() => void> {

@@ -13,6 +13,7 @@ interface OnboardingPageProps {
 export function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [downloadCovers, setDownloadCovers] = useState(true);
 
   async function choose() {
     setError(null);
@@ -20,7 +21,7 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
     if (!root) return;
     setBusy(true);
     try {
-      const settings = await api.setSettings({ rootPath: root });
+      const settings = await api.setSettings({ rootPath: root, downloadCovers });
       await api.scanLibrary();
       onComplete(settings);
     } catch (err) {
@@ -48,6 +49,20 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
           только на этом компьютере.
         </p>
         {error ? <div className="form-error">{error}</div> : null}
+        <label className="onboarding__consent">
+          <input
+            type="checkbox"
+            checked={downloadCovers}
+            onChange={(event) => setDownloadCovers(event.target.checked)}
+          />
+          <span>
+            <b>Скачивать обложки из Steam</b>
+            <small>
+              Официальные постеры. Только обложки, без аккаунта. Можно выключить
+              в настройках.
+            </small>
+          </span>
+        </label>
         <div className="onboarding__actions">
           <Button variant="primary" onClick={choose} disabled={busy}>
             {busy ? "Сканирую…" : "Выбрать папку"}

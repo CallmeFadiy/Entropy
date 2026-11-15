@@ -24,6 +24,7 @@ export interface GameDto {
   coverFile: string | null;
   backdropFile: string | null;
   accent: string | null;
+  coverSource: string | null;
   manualFields: string[];
 }
 
@@ -134,6 +135,25 @@ export interface ScanSummary {
   missing: number;
   needsChoice: number;
   errors: string[];
+}
+
+export interface CoversProgress {
+  done: number;
+  total: number;
+}
+
+export interface CoverUpdated {
+  gameId: string;
+  coverFile: string | null;
+  backdropFile: string | null;
+  accent: string | null;
+  source: string;
+}
+
+export interface CoversSummary {
+  updated: number;
+  skipped: number;
+  failed: number;
 }
 
 export interface LaunchResult {

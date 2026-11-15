@@ -7,6 +7,7 @@ import { useGame } from "./useGame";
 const mocks = vi.hoisted(() => ({
   getGame: vi.fn(),
   onGameSize: vi.fn(),
+  onCoverUpdated: vi.fn(),
   refreshInstallSize: vi.fn(),
 }));
 
@@ -25,6 +26,7 @@ function page(bytes: number | null): GamePage {
       coverFile: null,
       backdropFile: null,
       accent: null,
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -52,14 +54,24 @@ function renderUseGame() {
 
 describe("useGame", () => {
   let listener: ((event: GameSizeEvent) => void) | undefined;
+  let coverListener:
+    | ((event: import("../api/types").CoverUpdated) => void)
+    | undefined;
 
   beforeEach(() => {
     listener = undefined;
+    coverListener = undefined;
     Object.values(mocks).forEach((mock) => mock.mockReset());
     mocks.getGame.mockResolvedValue(page(null));
     mocks.onGameSize.mockImplementation(
       async (callback: (event: GameSizeEvent) => void) => {
         listener = callback;
+        return () => undefined;
+      },
+    );
+    mocks.onCoverUpdated.mockImplementation(
+      async (callback: (event: import("../api/types").CoverUpdated) => void) => {
+        coverListener = callback;
         return () => undefined;
       },
     );
@@ -85,5 +97,26 @@ describe("useGame", () => {
     act(() => listener?.({ gameId: "other", bytes: 42 }));
 
     expect(result.current.page?.installation?.installSizeBytes).toBeNull();
+  });
+
+  it("reloads when the open game gets a new cover", async () => {
+    const { result } = renderUseGame();
+    await waitFor(() => expect(result.current.page).not.toBeNull());
+    await waitFor(() => expect(coverListener).toBeDefined());
+    const calls = mocks.getGame.mock.calls.length;
+
+    act(() =>
+      coverListener?.({
+        gameId: "ashen",
+        coverFile: "C:\\covers\\ashen\\cover.webp",
+        backdropFile: null,
+        accent: "#a78bfa",
+        source: "steam_cdn",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.getGame.mock.calls.length).toBeGreaterThan(calls),
+    );
   });
 });

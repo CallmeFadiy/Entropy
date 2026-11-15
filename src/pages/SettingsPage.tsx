@@ -2,6 +2,7 @@ import {
   Archive,
   FolderOpen,
   HardDrive,
+  RefreshCw,
   ScrollText,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { Settings } from "../api/types";
 import { Button } from "../components/Button";
+import { useCoversStatus } from "../hooks/useCoversStatus";
 import { useToasts } from "../hooks/useToasts";
 import { errorMessage } from "../lib/errors";
 
@@ -16,6 +18,7 @@ export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { running: coversRunning, progress: coversProgress } = useCoversStatus();
   const { push } = useToasts();
 
   useEffect(() => {
@@ -53,6 +56,15 @@ export function SettingsPage() {
     try {
       await api.scanLibrary();
       push("info", "Индексация запущена");
+    } catch (err) {
+      push("error", errorMessage(err));
+    }
+  }
+
+  async function refreshCovers() {
+    try {
+      await api.refreshCovers();
+      push("info", "Обновление обложек запущено");
     } catch (err) {
       push("error", errorMessage(err));
     }
@@ -144,6 +156,57 @@ export function SettingsPage() {
             />
             <span />
           </label>
+        </div>
+      </section>
+
+      <section className="panel settings-section">
+        <h3>Обложки</h3>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Скачивать обложки из Steam</div>
+            <div className="setting-hint">
+              Официальные постеры. Запросы идут только к
+              store.steampowered.com и cdn.cloudflare.steamstatic.com, без
+              аккаунта и телеметрии.
+            </div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              aria-label="Скачивать обложки из Steam"
+              checked={settings.downloadCovers === true}
+              onChange={(event) =>
+                void save({ downloadCovers: event.target.checked })
+              }
+            />
+            <span />
+          </label>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Обновить обложки</div>
+            <div className="setting-hint">
+              Повторно пройти цепочку источников, включая локальный арт и
+              артбуки. Ручные обложки не меняются.
+            </div>
+          </div>
+          <div className="setting-actions">
+            {coversRunning ? (
+              <span className="scan-state" aria-live="polite">
+                {coversProgress?.total
+                  ? `ОБЛОЖКИ ${coversProgress.done}/${coversProgress.total}`
+                  : "ОБЛОЖКИ…"}
+              </span>
+            ) : null}
+            <Button
+              variant="ghost"
+              onClick={() => void refreshCovers()}
+              disabled={busy || coversRunning}
+            >
+              <RefreshCw size={15} />
+              Обновить все обложки
+            </Button>
+          </div>
         </div>
       </section>
 

@@ -5,6 +5,9 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 import { mockApi } from "./mock";
 import type {
+  CoverUpdated,
+  CoversProgress,
+  CoversSummary,
   GameCard,
   GamePage,
   GameSizeEvent,
@@ -37,6 +40,8 @@ const realApi = {
   getStats: (periodDays: number | null) =>
     invoke<StatsPage>("get_stats", { periodDays }),
   scanLibrary: () => invoke<void>("scan_library"),
+  refreshCovers: () => invoke<void>("refresh_covers"),
+  refreshCover: (id: string) => invoke<void>("refresh_cover", { gameId: id }),
   launchGame: (id: string) =>
     invoke<LaunchResult>("launch_game", { gameId: id }),
   launchUntracked: (id: string) => invoke<void>("launch_untracked", { id }),
@@ -56,6 +61,12 @@ const realApi = {
     listen<string>("scan:error", (event) => listener(event.payload)),
   onGameSize: (listener: (event: GameSizeEvent) => void) =>
     listen<GameSizeEvent>("game:size", (event) => listener(event.payload)),
+  onCoversProgress: (listener: (event: CoversProgress) => void) =>
+    listen<CoversProgress>("covers:progress", (event) => listener(event.payload)),
+  onCoverUpdated: (listener: (event: CoverUpdated) => void) =>
+    listen<CoverUpdated>("cover:updated", (event) => listener(event.payload)),
+  onCoversDone: (listener: (summary: CoversSummary) => void) =>
+    listen<CoversSummary>("covers:done", (event) => listener(event.payload)),
   onOpenGame: (listener: (gameId: string) => void) =>
     listen<string>("open-game", (event) => listener(event.payload)),
   pickRootFolder: async (): Promise<string | null> => {

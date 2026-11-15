@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
   setSettings: vi.fn(),
   scanLibrary: vi.fn(),
+  refreshCovers: vi.fn(),
+  onCoversProgress: vi.fn(),
+  onCoversDone: vi.fn(),
   makeBackup: vi.fn(),
   openDataFolder: vi.fn(),
   openLogs: vi.fn(),
@@ -37,6 +40,9 @@ describe("SettingsPage", () => {
       ...patch,
     }));
     mocks.scanLibrary.mockResolvedValue(undefined);
+    mocks.refreshCovers.mockResolvedValue(undefined);
+    mocks.onCoversProgress.mockResolvedValue(() => undefined);
+    mocks.onCoversDone.mockResolvedValue(() => undefined);
     mocks.makeBackup.mockResolvedValue("C:\\data\\backups\\library.db");
     mocks.openDataFolder.mockResolvedValue(undefined);
     mocks.openLogs.mockResolvedValue(undefined);
@@ -68,5 +74,20 @@ describe("SettingsPage", () => {
     ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Сделать копию/ }));
     await waitFor(() => expect(mocks.makeBackup).toHaveBeenCalled());
+  });
+
+  it("toggles cover downloads and refreshes covers", async () => {
+    renderPage();
+    await screen.findByText("Библиотека");
+    await userEvent.click(
+      screen.getByLabelText("Скачивать обложки из Steam"),
+    );
+    await waitFor(() =>
+      expect(mocks.setSettings).toHaveBeenCalledWith({ downloadCovers: true }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Обновить все обложки/ }),
+    );
+    await waitFor(() => expect(mocks.refreshCovers).toHaveBeenCalled());
   });
 });

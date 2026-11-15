@@ -47,5 +47,18 @@ export function useGame(id: string) {
     return () => stop?.();
   }, [id]);
 
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    void api
+      .onCoverUpdated((event) => {
+        if (event.gameId !== id) return;
+        void reload();
+      })
+      .then((unlisten) => {
+        stop = unlisten;
+      });
+    return () => stop?.();
+  }, [id, reload]);
+
   return { page, loading, error, reload, setPage };
 }

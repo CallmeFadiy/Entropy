@@ -8,9 +8,17 @@ import { errorMessage } from "../lib/errors";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
-export function AppShell({ settings }: { settings: Settings }) {
+export function AppShell({
+  settings,
+  onSettingsChange,
+}: {
+  settings: Settings;
+  onSettingsChange: (settings: Settings) => void;
+}) {
   const [scanError, setScanError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   useEffect(() => {
     let stopError: (() => void) | undefined;
@@ -38,11 +46,57 @@ export function AppShell({ settings }: { settings: Settings }) {
     }
   }
 
+  async function chooseConsent(value: boolean) {
+    setConsentBusy(true);
+    setConsentError(null);
+    try {
+      const saved = await api.setSettings({ downloadCovers: value });
+      onSettingsChange(saved);
+      if (value) {
+        await api.refreshCovers().catch(() => undefined);
+      }
+    } catch (error) {
+      setConsentError(errorMessage(error));
+    } finally {
+      setConsentBusy(false);
+    }
+  }
+
   return (
     <div className="app" data-testid="app">
       <Sidebar settings={settings} />
       <div className="app__main">
         <Topbar />
+        {settings.rootPath && settings.downloadCovers === null ? (
+          <div className="consent-banner" role="status">
+            <div>
+              <b>Скачивать обложки из Steam?</b>
+              <span>
+                Официальные постеры для игр. Только обложки, без аккаунта и
+                телеметрии. Можно выключить в настройках.
+              </span>
+              {consentError ? (
+                <span className="consent-banner__error">{consentError}</span>
+              ) : null}
+            </div>
+            <div className="consent-banner__actions">
+              <button
+                className="btn btn--ghost"
+                onClick={() => void chooseConsent(false)}
+                disabled={consentBusy}
+              >
+                Не сейчас
+              </button>
+              <button
+                className="btn btn--primary"
+                onClick={() => void chooseConsent(true)}
+                disabled={consentBusy}
+              >
+                Включить
+              </button>
+            </div>
+          </div>
+        ) : null}
         {scanError ? (
           <div className="root-banner" role="status">
             <AlertTriangle size={16} />

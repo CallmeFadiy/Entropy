@@ -34,6 +34,7 @@ const games: GameCard[] = [
 const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
   onScanDone: vi.fn(),
+  onCoverUpdated: vi.fn(),
 }));
 
 vi.mock("../api/client", () => ({
@@ -53,8 +54,10 @@ describe("LibraryPage", () => {
   beforeEach(() => {
     mocks.listGames.mockReset();
     mocks.onScanDone.mockReset();
+    mocks.onCoverUpdated.mockReset();
     mocks.listGames.mockResolvedValue(games);
     mocks.onScanDone.mockResolvedValue(() => undefined);
+    mocks.onCoverUpdated.mockResolvedValue(() => undefined);
   });
 
   it("puts installed games before missing games", async () => {

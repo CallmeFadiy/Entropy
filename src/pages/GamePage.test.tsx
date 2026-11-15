@@ -10,7 +10,9 @@ import { GamePage as GamePageView } from "./GamePage";
 const mocks = vi.hoisted(() => ({
   getGame: vi.fn(),
   onGameSize: vi.fn(),
+  onCoverUpdated: vi.fn(),
   refreshInstallSize: vi.fn(),
+  refreshCover: vi.fn(),
   updateGame: vi.fn(),
   chooseExe: vi.fn(),
   relinkGame: vi.fn(),
@@ -43,6 +45,7 @@ function page(
       coverFile: null,
       backdropFile: null,
       accent: "#d9a441",
+      coverSource: null,
       manualFields: [],
     },
     installation: {
@@ -105,6 +108,8 @@ describe("GamePage", () => {
   beforeEach(() => {
     Object.values(mocks).forEach((mock) => mock.mockReset());
     mocks.onGameSize.mockResolvedValue(() => undefined);
+    mocks.onCoverUpdated.mockResolvedValue(() => undefined);
+    mocks.refreshCover.mockResolvedValue(undefined);
     mocks.refreshInstallSize.mockResolvedValue(19_756_849_561);
     mocks.launchGame.mockResolvedValue({
       status: "running",
@@ -154,5 +159,29 @@ describe("GamePage", () => {
         expect.objectContaining({ title: "Ashen Vale II" }),
       ),
     );
+  });
+
+  it("shows the cover source and refreshes a non-manual cover", async () => {
+    const value = page("installed");
+    value.game.coverSource = "steam_cdn";
+    mocks.getGame.mockResolvedValue(value);
+    renderPage();
+    expect(await screen.findByText("Обложка: Steam")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Обновить обложку/ }),
+    );
+    await waitFor(() => expect(mocks.refreshCover).toHaveBeenCalledWith("ashen"));
+  });
+
+  it("hides the refresh button for a manual cover", async () => {
+    const value = page("installed");
+    value.game.coverSource = "manual";
+    value.game.manualFields = ["cover"];
+    mocks.getGame.mockResolvedValue(value);
+    renderPage();
+    await screen.findByText("Ashen Vale");
+    expect(
+      screen.queryByRole("button", { name: /Обновить обложку/ }),
+    ).not.toBeInTheDocument();
   });
 });

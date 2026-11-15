@@ -13,10 +13,14 @@ const mocks = vi.hoisted(() => ({
   pickRootFolder: vi.fn(),
   setSettings: vi.fn(),
   scanLibrary: vi.fn(),
+  refreshCovers: vi.fn(),
   listGames: vi.fn(),
   onScanDone: vi.fn(),
   onScanError: vi.fn(),
   onScanProgress: vi.fn(),
+  onCoversProgress: vi.fn(),
+  onCoverUpdated: vi.fn(),
+  onCoversDone: vi.fn(),
   onOpenGame: vi.fn(),
 }));
 
@@ -59,6 +63,9 @@ describe("App", () => {
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onScanError.mockResolvedValue(() => undefined);
     mocks.onScanProgress.mockResolvedValue(() => undefined);
+    mocks.onCoversProgress.mockResolvedValue(() => undefined);
+    mocks.onCoverUpdated.mockResolvedValue(() => undefined);
+    mocks.onCoversDone.mockResolvedValue(() => undefined);
     mocks.onOpenGame.mockResolvedValue(() => undefined);
   });
 

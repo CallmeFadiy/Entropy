@@ -75,7 +75,11 @@ export default function App() {
 
   return (
     <Routes>
-      <Route element={<AppShell settings={settings} />}>
+      <Route
+        element={
+          <AppShell settings={settings} onSettingsChange={setSettings} />
+        }
+      >
         <Route index element={<LibraryPage />} />
         <Route path="game/:id" element={<GamePage />} />
         <Route path="stats" element={<StatsPage />} />
