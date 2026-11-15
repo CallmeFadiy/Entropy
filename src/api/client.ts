@@ -45,7 +45,7 @@ const realApi = {
   makeBackup: () => invoke<string>("make_backup"),
   initialRoute: () => invoke<InitialRoute>("initial_route"),
   refreshInstallSize: (id: string) =>
-    invoke<number | null>("refresh_install_size", { gameId: id }),
+    invoke<void>("refresh_install_size", { gameId: id }),
   openDataFolder: () => invoke<void>("open_data_folder"),
   openGameFolder: (id: string) => invoke<void>("open_game_folder", { id }),
   openLogs: () => invoke<void>("open_logs"),

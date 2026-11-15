@@ -86,11 +86,11 @@ fn first_scan_adds_games_and_rescan_does_not_duplicate() {
         scanned("Neon Drift", &neon, "NeonDrift.exe"),
     ];
 
-    let first = apply_scan(&mut conn, tmp.path(), &games, true, Utc::now()).unwrap();
+    let first = apply_scan(&mut conn, tmp.path(), &games, true, &[], Utc::now()).unwrap();
     assert_eq!(first.added, 2);
     assert_eq!(count_games(&conn), 2);
 
-    let second = apply_scan(&mut conn, tmp.path(), &games, true, Utc::now()).unwrap();
+    let second = apply_scan(&mut conn, tmp.path(), &games, true, &[], Utc::now()).unwrap();
     assert_eq!(second.added, 0);
     assert_eq!(count_games(&conn), 2);
 }
@@ -107,6 +107,7 @@ fn missing_folder_keeps_game_and_sessions() {
         tmp.path(),
         &[scanned("Ashen Vale", &ashen, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -134,7 +135,7 @@ fn missing_folder_keeps_game_and_sessions() {
     .unwrap();
 
     fs::remove_dir_all(&ashen).unwrap();
-    let summary = apply_scan(&mut conn, tmp.path(), &[], true, Utc::now()).unwrap();
+    let summary = apply_scan(&mut conn, tmp.path(), &[], true, &[], Utc::now()).unwrap();
     assert_eq!(summary.missing, 1);
 
     let stats = db::stats_for_game(&conn, &id).unwrap();
@@ -154,6 +155,7 @@ fn moved_folder_keeps_game_id() {
         tmp.path(),
         &[scanned("Ashen Vale", &first_dir, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -166,6 +168,7 @@ fn moved_folder_keeps_game_id() {
         tmp.path(),
         &[scanned("Ashen Vale", &moved, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -190,6 +193,7 @@ fn second_copy_is_a_separate_game() {
         tmp.path(),
         &[scanned("Ashen Vale", &first, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -203,6 +207,7 @@ fn second_copy_is_a_separate_game() {
             scanned("Ashen Vale", &copy, "AshenVale.exe"),
         ],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -222,6 +227,7 @@ fn manual_title_and_exe_survive_rescan() {
         tmp.path(),
         &[scanned("Ashen Vale", &dir, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -244,6 +250,7 @@ fn manual_title_and_exe_survive_rescan() {
         tmp.path(),
         &[scanned("Ashen Vale", &dir, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -264,7 +271,7 @@ fn ambiguous_exe_stores_candidates_and_choice_wins() {
     let dir = create_game(tmp.path(), "Ashen Vale", "Ashen Vale.exe");
     fs::write(dir.join("AshenVale.exe"), b"other").unwrap();
     let game = ambiguous("Ashen Vale", &dir, &["Ashen Vale.exe", "AshenVale.exe"]);
-    apply_scan(&mut conn, tmp.path(), &[game], true, Utc::now()).unwrap();
+    apply_scan(&mut conn, tmp.path(), &[game], true, &[], Utc::now()).unwrap();
 
     let id = game_id(&conn, "Ashen Vale");
     let inst = installation(&conn, &id);
@@ -290,16 +297,110 @@ fn ambiguous_exe_choice_survives_rescan() {
     let dir = create_game(tmp.path(), "Ashen Vale", "Ashen Vale.exe");
     fs::write(dir.join("AshenVale.exe"), b"other").unwrap();
     let scan = || ambiguous("Ashen Vale", &dir, &["Ashen Vale.exe", "AshenVale.exe"]);
-    apply_scan(&mut conn, tmp.path(), &[scan()], true, Utc::now()).unwrap();
+    apply_scan(&mut conn, tmp.path(), &[scan()], true, &[], Utc::now()).unwrap();
     let id = game_id(&conn, "Ashen Vale");
     apply_exe_choice(&mut conn, &id, &dir.join("AshenVale.exe"), Utc::now()).unwrap();
     let chosen = installation(&conn, &id);
 
-    apply_scan(&mut conn, tmp.path(), &[scan()], true, Utc::now()).unwrap();
+    apply_scan(&mut conn, tmp.path(), &[scan()], true, &[], Utc::now()).unwrap();
     let installation = installation(&conn, &id);
     assert_eq!(installation.status, InstallationStatus::Installed);
     assert_eq!(installation.exe_path, dir.join("AshenVale.exe"));
     assert_eq!(installation.fingerprint_strong, chosen.fingerprint_strong);
+}
+
+#[test]
+fn moved_library_root_keeps_game_id_and_stats() {
+    let tmp = tempdir().unwrap();
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+
+    let root1 = tmp.path().join("Games1");
+    let first = create_game(&root1, "Ashen Vale", "AshenVale.exe");
+    apply_scan(
+        &mut conn,
+        &root1,
+        &[scanned("Ashen Vale", &first, "AshenVale.exe")],
+        true,
+        &[],
+        Utc::now(),
+    )
+    .unwrap();
+    let id = game_id(&conn, "Ashen Vale");
+    let now = Utc::now();
+    db::insert_session(
+        &conn,
+        &Session {
+            id: "s1".into(),
+            game_id: id.clone(),
+            installation_id: Some(installation(&conn, &id).id),
+            started_at: now - chrono::Duration::hours(1),
+            ended_at: Some(now),
+            last_heartbeat: now,
+            duration_sec: 3600,
+            exit_code: Some(0),
+            status: SessionStatus::Ended,
+            error: None,
+            tracker_pid: None,
+            created_at: now - chrono::Duration::hours(1),
+        },
+    )
+    .unwrap();
+
+    let root2 = tmp.path().join("Games2");
+    fs::rename(&root1, &root2).unwrap();
+    apply_scan(
+        &mut conn,
+        &root2,
+        &[scanned(
+            "Ashen Vale",
+            &root2.join("Ashen Vale"),
+            "AshenVale.exe",
+        )],
+        true,
+        &[],
+        Utc::now(),
+    )
+    .unwrap();
+
+    assert_eq!(game_id(&conn, "Ashen Vale"), id);
+    assert_eq!(db::stats_for_game(&conn, &id).unwrap().total_sec, 3600);
+    assert_eq!(count_games(&conn), 1);
+}
+
+#[test]
+fn blocked_folder_is_not_marked_missing_while_others_are() {
+    let tmp = tempdir().unwrap();
+    let mut conn = db::open_in_memory().unwrap();
+    db::migrate(&mut conn).unwrap();
+
+    let ashen = create_game(tmp.path(), "Ashen Vale", "AshenVale.exe");
+    let neon = create_game(tmp.path(), "Neon Drift", "NeonDrift.exe");
+    apply_scan(
+        &mut conn,
+        tmp.path(),
+        &[
+            scanned("Ashen Vale", &ashen, "AshenVale.exe"),
+            scanned("Neon Drift", &neon, "NeonDrift.exe"),
+        ],
+        true,
+        &[],
+        Utc::now(),
+    )
+    .unwrap();
+
+    fs::remove_dir_all(&neon).unwrap();
+    let summary = apply_scan(&mut conn, tmp.path(), &[], true, &[ashen], Utc::now()).unwrap();
+
+    assert_eq!(summary.missing, 1);
+    assert_eq!(
+        installation(&conn, &game_id(&conn, "Ashen Vale")).status,
+        InstallationStatus::Installed
+    );
+    assert_eq!(
+        installation(&conn, &game_id(&conn, "Neon Drift")).status,
+        InstallationStatus::Missing
+    );
 }
 
 #[test]
@@ -314,6 +415,7 @@ fn unavailable_root_changes_nothing() {
         tmp.path(),
         &[scanned("Ashen Vale", &dir, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
@@ -321,7 +423,7 @@ fn unavailable_root_changes_nothing() {
 
     fs::remove_dir_all(&dir).unwrap();
     fs::remove_dir_all(tmp.path()).unwrap();
-    assert!(apply_scan(&mut conn, tmp.path(), &[], true, Utc::now()).is_err());
+    assert!(apply_scan(&mut conn, tmp.path(), &[], true, &[], Utc::now()).is_err());
     assert_eq!(
         installation(&conn, &id).status,
         InstallationStatus::Installed
@@ -340,13 +442,14 @@ fn incomplete_scan_does_not_mark_missing() {
         tmp.path(),
         &[scanned("Ashen Vale", &dir, "AshenVale.exe")],
         true,
+        &[],
         Utc::now(),
     )
     .unwrap();
     let id = game_id(&conn, "Ashen Vale");
 
     fs::remove_dir_all(&dir).unwrap();
-    apply_scan(&mut conn, tmp.path(), &[], false, Utc::now()).unwrap();
+    apply_scan(&mut conn, tmp.path(), &[], false, &[], Utc::now()).unwrap();
     assert_eq!(
         installation(&conn, &id).status,
         InstallationStatus::Installed

@@ -284,9 +284,13 @@ pub fn get_stats(
 
 #[tauri::command]
 pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    if state.scan_running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("scan_running", "a scan is already running"));
+    }
     let db_path = state.db_path.clone();
     let data_dir = state.data_dir.clone();
     let cancel = state.scan_cancel.clone();
+    let running = state.scan_running.clone();
     cancel.store(false, Ordering::SeqCst);
     let app = app.clone();
 
@@ -316,13 +320,24 @@ pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<(), Ap
             Ok(summary) => {
                 let _ = app.emit("scan:done", summary.clone());
                 if !summary.errors.is_empty() {
-                    let _ = app.emit("scan:error", summary.errors.join("; "));
+                    let mut detail = summary
+                        .errors
+                        .iter()
+                        .take(3)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    if summary.errors.len() > 3 {
+                        detail.push_str(&format!("; и ещё {} ошибок", summary.errors.len() - 3));
+                    }
+                    let _ = app.emit("scan:error", detail);
                 }
             }
             Err(err) => {
                 let _ = app.emit("scan:error", err.to_string());
             }
         }
+        running.store(false, Ordering::SeqCst);
     });
 
     Ok(())

@@ -13,5 +13,6 @@ pub struct AppState {
     pub started_at: std::time::Instant,
     pub initial_route: InitialRoute,
     pub scan_cancel: Arc<AtomicBool>,
+    pub scan_running: Arc<AtomicBool>,
     pub _ui_mutex: UiMutex,
 }

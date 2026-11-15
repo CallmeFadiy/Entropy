@@ -23,6 +23,9 @@ pub struct FolderCandidate {
 pub struct Discovery {
     pub folders: Vec<FolderCandidate>,
     pub errors: Vec<String>,
+    /// Paths whose contents could not be fully read. Installations under these
+    /// paths must not be marked `missing` by this scan.
+    pub blocked: Vec<PathBuf>,
 }
 
 pub fn discover(root: &Path) -> Result<Vec<FolderCandidate>, ScanError> {
@@ -54,6 +57,7 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
             Ok(entry) => entry,
             Err(err) => {
                 discovery.errors.push(format!("{}: {err}", root.display()));
+                discovery.blocked.push(root.to_path_buf());
                 continue;
             }
         };
@@ -63,6 +67,7 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
                 discovery
                     .errors
                     .push(format!("{}: {err}", entry.path().display()));
+                discovery.blocked.push(entry.path());
                 continue;
             }
         };
@@ -91,6 +96,7 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
                             .map(|path| path.display().to_string())
                             .unwrap_or_else(|| game_dir.display().to_string())
                     ));
+                    discovery.blocked.push(game_dir.clone());
                     continue;
                 }
             };
@@ -112,6 +118,7 @@ pub fn discover_collect(root: &Path) -> Result<Discovery, ScanError> {
                 Ok(metadata) => metadata.len(),
                 Err(err) => {
                     discovery.errors.push(format!("{}: {err}", path.display()));
+                    discovery.blocked.push(game_dir.clone());
                     0
                 }
             };

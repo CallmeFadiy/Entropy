@@ -44,7 +44,8 @@ export function AppShell({ settings }: { settings: Settings }) {
           <div className="root-banner" role="status">
             <AlertTriangle size={16} />
             <div>
-              <b>Папка недоступна.</b> Игры не проверялись, статистика сохранена.
+              <b>Скан завершён с ошибками.</b> Часть папок не проверена, их
+              статусы не менялись.
               <span className="root-banner__detail">{scanError}</span>
             </div>
             <button

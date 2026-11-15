@@ -369,7 +369,7 @@ fn infer_game_root(exe: &Path) -> PathBuf {
             .unwrap_or_default();
         if !matches!(
             name.as_str(),
-            "win64" | "win32" | "binaries" | "bin" | "x64" | "x86"
+            "win64" | "win32" | "binaries" | "x64" | "x86"
         ) {
             break;
         }

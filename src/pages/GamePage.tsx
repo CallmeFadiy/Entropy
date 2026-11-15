@@ -50,9 +50,11 @@ export function GamePage() {
   const sizeRequested = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!page?.installation || page.installation.installSizeBytes !== null) return;
-    if (sizeRequested.current === page.game.id) return;
-    sizeRequested.current = page.game.id;
+    const installation = page?.installation;
+    if (!installation || installation.installSizeBytes !== null) return;
+    const key = `${page.game.id}:${installation.exePath}`;
+    if (sizeRequested.current === key) return;
+    sizeRequested.current = key;
     void api.refreshInstallSize(page.game.id);
   }, [page]);
 

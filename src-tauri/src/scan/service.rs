@@ -76,8 +76,8 @@ pub fn run_scan(
         });
     }
 
-    let complete = !cancel.load(Ordering::SeqCst) && discovery.errors.is_empty();
-    let mut summary = apply_scan(conn, root, &scanned, complete, now)?;
+    let complete = !cancel.load(Ordering::SeqCst);
+    let mut summary = apply_scan(conn, root, &scanned, complete, &discovery.blocked, now)?;
     summary.errors = discovery.errors;
     progress(ScanProgress {
         phase: "done".into(),

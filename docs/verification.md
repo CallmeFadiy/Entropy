@@ -2,8 +2,8 @@
 
 Дата: 2026-11-15  
 Ветка: `feat/antropic-launcher`  
-Финальный установщик: `Antropic Launcher_0.1.0_x64-setup.exe`, 3 656 670 байт,
-SHA-256 `B9F5193D59C164F575EBDAD049880483A2D4DC7FA848401CCA80B822BAD8E60E`.
+Финальный установщик: `Antropic Launcher_0.1.0_x64-setup.exe`, 3 658 255 байт,
+SHA-256 `E2424166BEC6CFBD0F296DCA507E81082FE951B6D867973897C6068B0982292A`.
 
 ## Автоматические тесты
 
@@ -12,7 +12,7 @@ SHA-256 `B9F5193D59C164F575EBDAD049880483A2D4DC7FA848401CCA80B822BAD8E60E`.
 | Core: схема, сессии, отпечатки | `cargo test -p antropic-core` | 8 passed |
 | Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 11 passed (4 unit + 7 e2e) |
 | Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
-| Launcher backend | `cargo test -p antropic-launcher` | 50 passed, 2 ignored (perf) |
+| Launcher backend | `cargo test -p antropic-launcher` | 52 passed, 2 ignored (perf) |
 | Perf: 500 папок | `cargo test -p antropic-launcher --release --test perf_scan -- --ignored --nocapture` | 2 passed |
 | Frontend | `npm test` | 28 passed |
 | Типы | `npm run typecheck` | pass |
@@ -26,9 +26,9 @@ SHA-256 `B9F5193D59C164F575EBDAD049880483A2D4DC7FA848401CCA80B822BAD8E60E`.
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок: discover + rank | ≤ 2 с | **167.6 мс** | release, 500 папок, hard links |
-| Полный скан 500 папок: `run_scan` | ≤ 2 с | **515.0 мс** | release, PE-чтение, БД, без обложек |
-| Холодный старт | ≤ 1.5 с | **450 мс** (тёплый), **622 мс** (первый после установки) | release, `cold_start_ms` |
+| Скан 500 папок: discover + rank | ≤ 2 с | **162.0 мс** | release, 500 папок, hard links |
+| Полный скан 500 папок: `run_scan` | ≤ 2 с | **485.9 мс** | release, PE-чтение, БД, без обложек |
+| Холодный старт | ≤ 1.5 с | **434 мс** (тёплый), **492 мс** (первый после установки) | release, `cold_start_ms` |
 | Холодный старт с remote debugging | — | 2 797 мс | инструментальный запуск, не пользовательский сценарий |
 | UI: основной процесс | — | 5.5 МБ private / 27 МБ working set | release |
 | UI: всё дерево WebView2 | ≤ 150 МБ | **255.9 МБ private / 413.4 МБ working set** | цель не достигнута |
@@ -52,6 +52,8 @@ UI полностью закрывается после запуска игры,
 | Keep-режим | пройден: окно осталось открытым, кнопка вернулась в «Играть», сессия 20 с записана |
 | Missing + сохранение статистики | пройден: папка Ashen Vale убрана, статус `missing`, 3 сессии/45 с сохранены, game id не изменился |
 | Relink после возврата папки | пройден: тот же game id, статус `installed`, 45 с сохранены |
+| Смена корневой папки при удалённом старом пути | пройдена в Rust-тесте: game id и статистика сохраняются |
+| Ошибка чтения одной папки | пройдена в Rust-тесте: игра под сбойной папкой не становится `missing`, остальные проверяются |
 | Недоступный корень | пройден: баннер «Папка недоступна», статусы не изменились |
 | Неоднозначный exe | пройден: выбор exe, повторный скан сохраняет `installed` и ручной путь |
 | Трекер не найден | пройден: окно не закрылось, показана ошибка с путём, сессия `failed` |
@@ -75,3 +77,7 @@ UI полностью закрывается после запуска игры,
 - Изолированный запуск с подменённым `LOCALAPPDATA` не подходит для проверки
   обложек: Tauri `$LOCALDATA` резолвится через known folder, а не через
   переменную окружения. Обложка проверена с реальным `%LOCALAPPDATA%`.
+- При смене корня, если старый путь ещё существует, скан может создать новые
+  карточки; если старый путь удалён, fingerprint-relink сохраняет game id и
+  статистику. Это осознанный компромисс против кражи статистики у ручного
+  relink вне корня.

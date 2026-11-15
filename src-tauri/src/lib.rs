@@ -146,6 +146,7 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
                 started_at,
                 initial_route: initial_route.clone(),
                 scan_cancel: Arc::new(AtomicBool::new(false)),
+                scan_running: Arc::new(AtomicBool::new(false)),
                 _ui_mutex: ui_mutex,
             });
             if let Some(window) = app.get_webview_window("main") {

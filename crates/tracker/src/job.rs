@@ -103,7 +103,9 @@ pub fn spawn(exe: &Path, cwd: &Path, args: &str) -> Result<Spawned, TrackerError
     let job = Job::create()?;
 
     let application = wide(verbatim(exe).as_os_str());
-    let command_line = format!("\"{}\" {}", verbatim(exe).display(), args);
+    // Keep argv[0] in its normal form; some games use it as a path base.
+    // The module itself is resolved from the verbatim lpApplicationName.
+    let command_line = format!("\"{}\" {}", exe.display(), args);
     let mut command_line: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
     let current_dir = wide(verbatim(cwd).as_os_str());
 
@@ -228,6 +230,11 @@ fn verbatim(path: &Path) -> PathBuf {
     }
 }
 
+fn windows_error(operation: &str) -> TrackerError {
+    let code = unsafe { GetLastError() };
+    TrackerError::Windows(format!("{operation} failed with error {code}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,9 +267,4 @@ mod tests {
             PathBuf::from(r"\\?\UNC\server\share\Game.exe")
         );
     }
-}
-
-fn windows_error(operation: &str) -> TrackerError {
-    let code = unsafe { GetLastError() };
-    TrackerError::Windows(format!("{operation} failed with error {code}"))
 }

@@ -49,6 +49,7 @@ pub fn apply_scan(
     root: &Path,
     scanned: &[ScannedGame],
     complete: bool,
+    blocked: &[PathBuf],
     now: DateTime<Utc>,
 ) -> Result<ScanSummary, ScanError> {
     let metadata = std::fs::metadata(root)
@@ -114,7 +115,8 @@ pub fn apply_scan(
                     .enumerate()
                     .filter(|(_, entry)| {
                         !used.contains(&entry.installation.id)
-                            && path_is_under(&entry.installation.root_path, &root_key)
+                            && (path_is_under(&entry.installation.root_path, &root_key)
+                                || !entry.installation.root_path.exists())
                             && !path_is_seen(&entry.installation, &seen_dirs, &seen_paths)
                             && (entry.installation.fingerprint_strong == strong_key
                                 || entry.installation.fingerprint_weak == weak_key)
@@ -136,11 +138,18 @@ pub fn apply_scan(
     }
 
     if complete {
+        let blocked_keys: Vec<String> = blocked.iter().map(|path| path_key(path)).collect();
         for entry in &existing {
             if used.contains(&entry.installation.id) {
                 continue;
             }
             if !path_is_under(&entry.installation.root_path, &root_key) {
+                continue;
+            }
+            if blocked_keys
+                .iter()
+                .any(|key| path_is_under(&entry.installation.root_path, key))
+            {
                 continue;
             }
             if entry.installation.status != InstallationStatus::Missing {

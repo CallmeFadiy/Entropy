@@ -25,6 +25,10 @@ cargo test -p antropic-launcher
 Assert-Exit
 
 Write-Host "== clippy =="
+cargo clippy -p antropic-core --all-targets -- -D warnings
+Assert-Exit
+cargo clippy -p antropic-tracker --features test-fixtures --all-targets -- -D warnings
+Assert-Exit
 cargo clippy -p antropic-launcher --all-targets -- -D warnings
 Assert-Exit
 

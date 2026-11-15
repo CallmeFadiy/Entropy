@@ -408,10 +408,9 @@ export const mockApi = {
   async initialRoute(): Promise<InitialRoute> {
     return { gameId: null, error: null };
   },
-  async refreshInstallSize(id: string): Promise<number | null> {
+  async refreshInstallSize(id: string): Promise<void> {
     const bytes = pages[id]?.installation?.installSizeBytes ?? null;
     listeners.size.forEach((listener) => listener({ gameId: id, bytes }));
-    return bytes;
   },
   async openDataFolder(): Promise<void> {},
   async openGameFolder(_id: string): Promise<void> {},
