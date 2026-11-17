@@ -102,7 +102,7 @@ impl Drop for Spawned {
 pub fn spawn(exe: &Path, cwd: &Path, args: &str) -> Result<Spawned, TrackerError> {
     let job = Job::create()?;
 
-    let application = wide(verbatim(exe).as_os_str());
+    let application = wide(application_path(exe).as_os_str());
     // Keep argv[0] in its normal form; some games use it as a path base.
     // The module itself is resolved from the verbatim lpApplicationName.
     let command_line = format!("\"{}\" {}", exe.display(), args);
@@ -230,6 +230,30 @@ fn verbatim(path: &Path) -> PathBuf {
     }
 }
 
+/// Use an extended-length path only when Windows needs it.
+///
+/// `CreateProcessW` applies compatibility shims (notably `RUNASADMIN`) to the
+/// executable path. Passing a `\\?\` path bypasses those shims, so a game
+/// marked "Run as administrator" starts unelevated, fails, and exits with 0.
+/// Short paths must stay in their normal form so the elevation check works.
+fn application_path(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    let normal = if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        text.to_string()
+    };
+    if normal.encode_utf16().count() < 260 {
+        PathBuf::from(normal)
+    } else if text.starts_with(r"\\?\") {
+        path.to_path_buf()
+    } else {
+        verbatim(path)
+    }
+}
+
 fn windows_error(operation: &str) -> TrackerError {
     let code = unsafe { GetLastError() };
     TrackerError::Windows(format!("{operation} failed with error {code}"))
@@ -266,5 +290,25 @@ mod tests {
             verbatim(Path::new(r"\\server\share\Game.exe")),
             PathBuf::from(r"\\?\UNC\server\share\Game.exe")
         );
+    }
+
+    #[test]
+    fn keeps_short_application_paths_in_normal_form() {
+        assert_eq!(
+            application_path(Path::new(r"D:\Games\Game\Game.exe")),
+            PathBuf::from(r"D:\Games\Game\Game.exe")
+        );
+        assert_eq!(
+            application_path(Path::new(r"\\?\D:\Games\Game\Game.exe")),
+            PathBuf::from(r"D:\Games\Game\Game.exe")
+        );
+    }
+
+    #[test]
+    fn prefixes_only_long_application_paths() {
+        let long = PathBuf::from(format!(r"D:\{}\\Game.exe", "a".repeat(260)));
+        let prepared = application_path(&long);
+        assert!(prepared.to_string_lossy().starts_with(r"\\?\"));
+        assert_eq!(prepared, verbatim(&long));
     }
 }
