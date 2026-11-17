@@ -51,6 +51,8 @@ pub enum StartOutcome {
 pub struct InitialRoute {
     pub game_id: Option<String>,
     pub error: Option<String>,
+    pub launch: bool,
+    pub admin_restart: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -160,10 +162,25 @@ pub fn parse_initial_route(args: &[String]) -> InitialRoute {
             i += 1;
         } else if let Some(value) = args[i].strip_prefix("--error=") {
             route.error = Some(value.to_string());
+        } else if args[i] == "--launch" {
+            route.launch = true;
+        } else if args[i] == "--admin-restart" {
+            route.admin_restart = true;
         }
         i += 1;
     }
     route
+}
+
+pub fn parse_wait_pid(args: &[String]) -> Option<u32> {
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--wait-for-pid" && i + 1 < args.len() {
+            return args[i + 1].parse().ok();
+        }
+        i += 1;
+    }
+    None
 }
 
 pub fn write_request_atomic(
@@ -216,5 +233,24 @@ mod tests {
         assert!(candidates
             .iter()
             .any(|candidate| candidate.ends_with("target/release/antropic-tracker.exe")));
+    }
+
+    #[test]
+    fn parses_admin_restart_route_and_wait_pid() {
+        let args = vec![
+            "app.exe".to_string(),
+            "--game-id".to_string(),
+            "g1".to_string(),
+            "--launch".to_string(),
+            "--admin-restart".to_string(),
+            "--wait-for-pid".to_string(),
+            "4242".to_string(),
+        ];
+        let route = parse_initial_route(&args);
+        assert_eq!(route.game_id.as_deref(), Some("g1"));
+        assert!(route.launch);
+        assert!(route.admin_restart);
+        assert_eq!(parse_wait_pid(&args), Some(4242));
+        assert_eq!(parse_wait_pid(&args[..6]), None);
     }
 }

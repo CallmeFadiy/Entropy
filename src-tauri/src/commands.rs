@@ -425,6 +425,31 @@ pub fn launch_untracked(state: State<'_, AppState>, id: String) -> Result<(), Ap
 }
 
 #[tauri::command]
+pub fn restart_elevated(state: State<'_, AppState>, game_id: String) -> Result<(), AppError> {
+    {
+        let conn = lock_db(&state)?;
+        db::get_game(&conn, &game_id)?
+            .ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    }
+
+    let exe = std::env::current_exe()?;
+    let cwd = exe.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
+    let params = format!(
+        "--game-id {game_id} --admin-restart --launch --wait-for-pid {}",
+        std::process::id()
+    );
+    shell_execute_runas_with_args(&exe, &cwd, &params)?;
+
+    // The elevated instance waits for this PID, so release the UI mutex and
+    // exit only after ShellExecute has actually spawned it.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(500));
+        std::process::exit(0);
+    });
+    Ok(())
+}
+
+#[tauri::command]
 pub fn make_backup(state: State<'_, AppState>) -> Result<String, AppError> {
     let conn = lock_db(&state)?;
     let path = backup::ensure_daily_backup(&conn, &state.data_dir, Utc::now(), true)?
@@ -460,6 +485,10 @@ fn open_path(path: &Path) -> Result<(), AppError> {
 
 #[cfg(windows)]
 fn shell_execute_runas(exe: &Path, cwd: &Path) -> Result<(), AppError> {
+    shell_execute_runas_with_args(exe, cwd, "")
+}
+
+fn shell_execute_runas_with_args(exe: &Path, cwd: &Path, args: &str) -> Result<(), AppError> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
@@ -471,13 +500,14 @@ fn shell_execute_runas(exe: &Path, cwd: &Path) -> Result<(), AppError> {
 
     let operation = wide(OsStr::new("runas"));
     let file = wide(exe.as_os_str());
+    let parameters = wide(OsStr::new(args));
     let directory = wide(cwd.as_os_str());
     let result = unsafe {
         ShellExecuteW(
             std::ptr::null_mut(),
             operation.as_ptr(),
             file.as_ptr(),
-            std::ptr::null(),
+            parameters.as_ptr(),
             directory.as_ptr(),
             SW_SHOWNORMAL,
         )
@@ -494,5 +524,10 @@ fn shell_execute_runas(exe: &Path, cwd: &Path) -> Result<(), AppError> {
 
 #[cfg(not(windows))]
 fn shell_execute_runas(_exe: &Path, _cwd: &Path) -> Result<(), AppError> {
+    Err(AppError::new("unsupported", "Windows only"))
+}
+
+#[cfg(not(windows))]
+fn shell_execute_runas_with_args(_exe: &Path, _cwd: &Path, _args: &str) -> Result<(), AppError> {
     Err(AppError::new("unsupported", "Windows only"))
 }

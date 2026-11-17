@@ -425,8 +425,9 @@ export const mockApi = {
     return "%LOCALAPPDATA%\\EntropyData\\backups\\library-mock.db";
   },
   async initialRoute(): Promise<InitialRoute> {
-    return { gameId: null, error: null };
+    return { gameId: null, error: null, launch: false, adminRestart: false };
   },
+  async restartElevated(): Promise<void> {},
   async refreshInstallSize(id: string): Promise<void> {
     const bytes = pages[id]?.installation?.installSizeBytes ?? null;
     listeners.size.forEach((listener) => listener({ gameId: id, bytes }));

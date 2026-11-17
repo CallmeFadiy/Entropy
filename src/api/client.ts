@@ -45,6 +45,8 @@ const realApi = {
   launchGame: (id: string) =>
     invoke<LaunchResult>("launch_game", { gameId: id }),
   launchUntracked: (id: string) => invoke<void>("launch_untracked", { id }),
+  restartElevated: (gameId: string) =>
+    invoke<void>("restart_elevated", { gameId }),
   makeBackup: () => invoke<string>("make_backup"),
   initialRoute: () => invoke<InitialRoute>("initial_route"),
   refreshInstallSize: (id: string) =>

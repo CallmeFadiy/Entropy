@@ -170,6 +170,8 @@ export interface LaunchResult {
 export interface InitialRoute {
   gameId?: string | null;
   error?: string | null;
+  launch?: boolean;
+  adminRestart?: boolean;
 }
 
 export interface GameSizeEvent {

@@ -37,7 +37,17 @@ export default function App() {
         if (route.error) {
           push("error", "Не удалось запустить игру. Проверьте путь к exe.");
         }
-        if (route.gameId) navigate(`/game/${route.gameId}`);
+        if (route.adminRestart) {
+          push(
+            "info",
+            "Entropy перезапущен от администратора — время игры будет записываться.",
+          );
+        }
+        if (route.gameId) {
+          navigate(`/game/${route.gameId}`, {
+            state: { autoLaunch: route.launch === true },
+          });
+        }
       } catch (error) {
         if (alive) {
           setLoadError(errorMessage(error));

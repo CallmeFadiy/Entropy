@@ -10,7 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { api, toAssetUrl } from "../api/client";
 import { Button } from "../components/Button";
@@ -32,6 +32,7 @@ import { initials } from "../lib/initials";
 export function GamePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { push } = useToasts();
   const { page, loading, error, reload } = useGame(id ?? "");
   const {
@@ -53,6 +54,10 @@ export function GamePage() {
   const [args, setArgs] = useState("");
   const [workingDir, setWorkingDir] = useState("");
   const sizeRequested = useRef<string | null>(null);
+  const autoLaunched = useRef(false);
+  const autoLaunch = Boolean(
+    (location.state as { autoLaunch?: boolean } | null)?.autoLaunch,
+  );
 
   useEffect(() => {
     const installation = page?.installation;
@@ -62,6 +67,13 @@ export function GamePage() {
     sizeRequested.current = key;
     void api.refreshInstallSize(page.game.id);
   }, [page]);
+
+  useEffect(() => {
+    if (!autoLaunch || !page || autoLaunched.current) return;
+    autoLaunched.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    void launch();
+  }, [autoLaunch, page, launch, navigate, location.pathname]);
 
   if (loading) {
     return <div className="game-loading">Загружаю страницу…</div>;
@@ -210,6 +222,14 @@ export function GamePage() {
       push("error", errorMessage(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function restartAsAdmin() {
+    try {
+      await api.restartElevated(game.id);
+    } catch (err) {
+      push("error", errorMessage(err));
     }
   }
 
@@ -524,15 +544,19 @@ export function GamePage() {
             <Button variant="ghost" onClick={dismissElevation}>
               Отмена
             </Button>
-            <Button variant="primary" onClick={() => void launchUntracked()}>
-              Запустить без учёта времени
+            <Button variant="ghost" onClick={() => void launchUntracked()}>
+              Без учёта времени
+            </Button>
+            <Button variant="primary" onClick={() => void restartAsAdmin()}>
+              Перезапустить от администратора
             </Button>
           </>
         }
       >
         <p>
-          Windows покажет запрос UAC. Лаунчер не сможет записать время этой
-          сессии, но игра запустится.
+          Windows покажет запрос UAC. Чтобы записывать время игры, Entropy
+          перезапустится от имени администратора и сразу запустит игру. Без
+          перезапуска игра запустится, но время не сохранится.
         </p>
       </Dialog>
 

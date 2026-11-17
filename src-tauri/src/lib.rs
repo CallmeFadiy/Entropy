@@ -13,7 +13,7 @@ pub mod stats;
 
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use antropic_core::{db, instance::create_ui_mutex};
 use chrono::Utc;
@@ -94,6 +94,11 @@ fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
 fn apply_dark_titlebar(_window: &tauri::WebviewWindow) {}
 
 fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
+    let args = std::env::args().collect::<Vec<_>>();
+    if let Some(pid) = launch::parse_wait_pid(&args) {
+        wait_for_process_exit(pid, Duration::from_secs(10));
+    }
+
     let paths::DataDir {
         path: data_dir,
         migrated_from,
@@ -129,7 +134,7 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let started_at = Instant::now();
-    let initial_route = launch::parse_initial_route(&std::env::args().collect::<Vec<_>>());
+    let initial_route = launch::parse_initial_route(&args);
     let ui_mutex = create_ui_mutex()?;
 
     tauri::Builder::default()
@@ -184,6 +189,7 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
             commands::refresh_cover,
             commands::refresh_install_size,
             commands::launch_untracked,
+            commands::restart_elevated,
             commands::make_backup,
             commands::open_data_folder,
             commands::open_game_folder,
@@ -193,6 +199,36 @@ fn run_inner() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
+
+#[cfg(windows)]
+fn wait_for_process_exit(pid: u32, timeout: Duration) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject};
+
+    let deadline = Instant::now() + timeout;
+    loop {
+        let handle = unsafe { OpenProcess(0x0010_0000, 0, pid) };
+        if !handle.is_null() {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let millis = remaining.as_millis().min(u32::MAX as u128) as u32;
+            let result = unsafe { WaitForSingleObject(handle, millis) };
+            unsafe {
+                CloseHandle(handle);
+            }
+            if result == 0 || Instant::now() >= deadline {
+                return;
+            }
+            continue;
+        }
+        if Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[cfg(not(windows))]
+fn wait_for_process_exit(_pid: u32, _timeout: Duration) {}
 
 fn init_logging(data_dir: &std::path::Path) {
     let logs = data_dir.join("logs");
