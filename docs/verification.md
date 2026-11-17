@@ -1,16 +1,16 @@
 # Entropy — verification
 
-Дата: 2026-11-16  
+Дата: 2026-11-17  
 Ветка: `feat/antropic-launcher`  
-Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 4 505 062 байта (4.30 MiB),
-SHA-256 `5A81BAAAB5CF25BDFEC727E0F0BF85502AB6DC592DF990109BAFEF668A425AA2`.
+Финальный установщик: `Entropy_0.1.0_x64-setup.exe`, 4 503 330 байт (4.29 MiB),
+SHA-256 `49AB15A2606999929C9E81250F199975C1F0CDCA1F2F9296594D1854573ADF39`.
 
 ## Автоматические тесты
 
 | Проверка | Команда | Результат |
 |---|---|---|
 | Core: схема, сессии, отпечатки, миграция путей | `cargo test -p antropic-core` | 10 passed |
-| Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 11 passed (4 unit + 7 e2e) |
+| Tracker: Job Object, heartbeat, журнал, UI | `cargo test -p antropic-tracker --features test-fixtures` | 13 passed (6 unit + 7 e2e) |
 | Tracker: убийство трекера | `cargo test -p antropic-tracker --features test-fixtures --test recovery` | 1 passed |
 | Launcher backend | `cargo test -p antropic-launcher` | 120 passed, 2 ignored (perf) |
 | Perf: 500 папок | `cargo test -p antropic-launcher --release --test perf_scan -- --ignored --nocapture` | 2 passed |
@@ -29,14 +29,14 @@ Handy, PMS и другие утилиты.
 
 | Метрика | Цель | Факт | Условия |
 |---|---|---|---|
-| Скан 500 папок: discover + rank | ≤ 2 с | **186.2 мс** | release, 500 папок, hard links |
-| Полный скан 500 папок: `run_scan` | ≤ 2 с | **595.5 мс** | release, PE-чтение, классификатор, БД |
+| Скан 500 папок: discover + rank | ≤ 2 с | **158.5 мс** | release, 500 папок, hard links |
+| Полный скан 500 папок: `run_scan` | ≤ 2 с | **530.7 мс** | release, PE-чтение, классификатор, БД |
 | Холодный старт | ≤ 1.5 с | **763 мс** тёплый | release, `cold_start_ms`; первый после установки отдельно не замерялся |
 | UI: основной процесс | — | 6.8 МБ private / 32.7 МБ working set | release |
 | UI: всё дерево WebView2 | ≤ 150 МБ | не перемерялось после обложек; ранее 219.2 МБ private | цель не достигнута |
 | Трекер: runtime | ≤ 10 МБ | **7.1 МБ working set / ~1 МБ private** | под запущенной игрой |
 | Трекер: CPU | ~0% | **0.0% за 2 с** | ожидание Job Object |
-| Установщик | ≤ 20 МБ | **4.30 MiB** | NSIS, per-user |
+| Установщик | ≤ 20 МБ | **4.29 MiB** | NSIS, per-user |
 
 UI полностью закрывается после запуска игры, поэтому WebView2 не остаётся на
 время игры; в фоне живёт только трекер.
@@ -65,6 +65,7 @@ UI полностью закрывается после запуска игры,
 | Запуск, close-режим, автовозврат | пройден: UI закрылся после подтверждения 1.5 с, трекер 7.1 МБ, игра 3.7 МБ; после выхода UI вернулся |
 | Запись сессий | пройдены сессии 3 с, `exit_code=0`, статус `ended` |
 | Мгновенный выход игры | пройден: игра с `--exit-code 1` завершилась за 100 мс; лаунчер остался открыт и показал ошибку вместо закрытия/перезапуска |
+| Админ-игра (`RUNASADMIN`) | пройдена: `Dragon Age: Inquisition` при «Играть» показывает диалог «Игра требует прав администратора»; «Запустить без учёта времени» открывает игру |
 | Missing + сохранение статистики | пройден: папка убрана, статус `missing`, статистика сохраняется |
 | Relink после возврата папки | пройден ранее в Rust-тестах и ручном сценарии |
 | Неоднозначный exe | пройден: `needs_choice`, выбор exe, повторный скан сохраняет `installed` |
@@ -84,6 +85,11 @@ UI полностью закрывается после запуска игры,
 `library-cards.png`, `game-cards.png`, `settings-cards.png`,
 `onboarding-cards.png`, `cover-onboarding.png`, `stats.png`,
 `windows-hidden-group.png`, `windows-hidden-game.png`.
+
+`Dragon Age: Inquisition` помечен в реестре как `RUNASADMIN`. Трекер передавал
+exe через `\\?\` и обходил проверку UAC: игра стартовала без прав и выходила с
+кодом 0. Теперь extended-path используется только для путей длиной 260+
+символов, поэтому лаунчер корректно показывает диалог администратора.
 
 Сетевые запросы обложек ограничены `store.steampowered.com`,
 `cdn.cloudflare.steamstatic.com` и `shared.cloudflare.steamstatic.com`.
