@@ -76,6 +76,23 @@ CREATE TABLE settings (
   value TEXT NOT NULL
 );
 
+CREATE TABLE collections (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE collection_games (
+  collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+  game_id       TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  added_at      TEXT NOT NULL,
+  PRIMARY KEY (collection_id, game_id)
+);
+
+CREATE INDEX idx_collection_games_game ON collection_games(game_id);
+
 CREATE VIEW game_stats AS
 SELECT
   g.id AS game_id,
@@ -123,21 +140,45 @@ fn configure(conn: &Connection) -> Result<(), DbError> {
 }
 
 pub fn migrate(conn: &mut Connection) -> Result<(), DbError> {
-    let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 2 {
+    let mut version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version > 3 {
         return Err(DbError::InvalidData(format!(
-            "database schema version {version} is newer than supported 2"
+            "database schema version {version} is newer than supported 3"
         )));
     }
     if version == 0 {
         let tx = conn.transaction()?;
         tx.execute_batch(SCHEMA)?;
-        tx.pragma_update(None, "user_version", 2)?;
+        tx.pragma_update(None, "user_version", 3)?;
         tx.commit()?;
-    } else if version == 1 {
+        return Ok(());
+    }
+    if version == 1 {
         let tx = conn.transaction()?;
         tx.execute_batch("ALTER TABLE games ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")?;
         tx.pragma_update(None, "user_version", 2)?;
+        tx.commit()?;
+        version = 2;
+    }
+    if version == 2 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(
+            "CREATE TABLE collections (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+             );
+             CREATE TABLE collection_games (
+                collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                game_id       TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+                added_at      TEXT NOT NULL,
+                PRIMARY KEY (collection_id, game_id)
+             );
+             CREATE INDEX idx_collection_games_game ON collection_games(game_id);",
+        )?;
+        tx.pragma_update(None, "user_version", 3)?;
         tx.commit()?;
     }
     Ok(())
@@ -491,6 +532,117 @@ pub fn reconcile_sessions(
     }
 
     Ok(report)
+}
+
+pub fn list_collections(conn: &Connection) -> Result<Vec<Collection>, DbError> {
+    let mut stmt = conn.prepare(
+        "SELECT id, name, sort_order, created_at, updated_at
+         FROM collections ORDER BY sort_order, name COLLATE NOCASE",
+    )?;
+    let mut rows = stmt.query([])?;
+    let mut out = Vec::new();
+    while let Some(row) = rows.next()? {
+        out.push(row_to_collection(row)?);
+    }
+    Ok(out)
+}
+
+pub fn insert_collection(conn: &Connection, collection: &Collection) -> Result<(), DbError> {
+    conn.execute(
+        "INSERT INTO collections (id, name, sort_order, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![
+            collection.id,
+            collection.name,
+            collection.sort_order,
+            to_db(collection.created_at),
+            to_db(collection.updated_at),
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn update_collection(conn: &Connection, collection: &Collection) -> Result<(), DbError> {
+    conn.execute(
+        "UPDATE collections SET name = ?2, sort_order = ?3, updated_at = ?4 WHERE id = ?1",
+        params![
+            collection.id,
+            collection.name,
+            collection.sort_order,
+            to_db(collection.updated_at),
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn delete_collection(conn: &Connection, id: &str) -> Result<bool, DbError> {
+    Ok(conn.execute("DELETE FROM collections WHERE id = ?1", [id])? > 0)
+}
+
+pub fn collection_ids_for_game(conn: &Connection, game_id: &str) -> Result<Vec<String>, DbError> {
+    let mut stmt = conn.prepare(
+        "SELECT collection_id FROM collection_games WHERE game_id = ?1
+         ORDER BY added_at",
+    )?;
+    let rows = stmt.query_map([game_id], |row| row.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn collections_for_game(conn: &Connection, game_id: &str) -> Result<Vec<Collection>, DbError> {
+    let mut stmt = conn.prepare(
+        "SELECT c.id, c.name, c.sort_order, c.created_at, c.updated_at
+         FROM collections c
+         JOIN collection_games cg ON cg.collection_id = c.id
+         WHERE cg.game_id = ?1
+         ORDER BY c.sort_order, c.name COLLATE NOCASE",
+    )?;
+    let mut rows = stmt.query([game_id])?;
+    let mut out = Vec::new();
+    while let Some(row) = rows.next()? {
+        out.push(row_to_collection(row)?);
+    }
+    Ok(out)
+}
+
+pub fn collection_counts(conn: &Connection) -> Result<Vec<(String, i64)>, DbError> {
+    let mut stmt = conn.prepare(
+        "SELECT c.id, COUNT(cg.game_id)
+         FROM collections c
+         LEFT JOIN collection_games cg ON cg.collection_id = c.id
+         GROUP BY c.id",
+    )?;
+    let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn set_game_collections(
+    conn: &mut Connection,
+    game_id: &str,
+    collection_ids: &[String],
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    let tx = conn.transaction()?;
+    tx.execute("DELETE FROM collection_games WHERE game_id = ?1", [game_id])?;
+    let added_at = to_db(now);
+    for collection_id in collection_ids {
+        tx.execute(
+            "INSERT OR IGNORE INTO collection_games (collection_id, game_id, added_at)
+             VALUES (?1, ?2, ?3)",
+            params![collection_id, game_id, added_at],
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+fn row_to_collection(row: &Row<'_>) -> Result<Collection, DbError> {
+    Ok(Collection {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        sort_order: row.get(2)?,
+        created_at: from_db(&row.get::<_, String>(3)?)?,
+        updated_at: from_db(&row.get::<_, String>(4)?)?,
+    })
 }
 
 fn row_to_game(row: &Row<'_>) -> Result<Game, DbError> {

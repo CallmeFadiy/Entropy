@@ -195,6 +195,55 @@ pub fn list_games(state: State<'_, AppState>) -> Result<Vec<GameCardDto>, AppErr
 }
 
 #[tauri::command]
+pub fn list_collections(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::library::CollectionDto>, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::list_collections(&conn)
+}
+
+#[tauri::command]
+pub fn create_collection(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<crate::library::CollectionDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::create_collection(&conn, &name, Utc::now())
+}
+
+#[tauri::command]
+pub fn rename_collection(
+    state: State<'_, AppState>,
+    id: String,
+    name: String,
+) -> Result<crate::library::CollectionDto, AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::rename_collection(&conn, &id, &name, Utc::now())
+}
+
+#[tauri::command]
+pub fn delete_collection(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
+    let conn = lock_db(&state)?;
+    crate::library::delete_collection(&conn, &id)
+}
+
+#[tauri::command]
+pub fn set_game_collections(
+    state: State<'_, AppState>,
+    game_id: String,
+    collection_ids: Vec<String>,
+) -> Result<crate::library::GamePageDto, AppError> {
+    let mut conn = lock_db(&state)?;
+    crate::library::set_game_collections(
+        &mut conn,
+        &game_id,
+        &collection_ids,
+        Utc::now(),
+        &state.data_dir,
+    )
+}
+
+#[tauri::command]
 pub fn get_game(state: State<'_, AppState>, id: String) -> Result<GamePageDto, AppError> {
     let conn = lock_db(&state)?;
     crate::library::get_game_page(&conn, &id, &state.data_dir)

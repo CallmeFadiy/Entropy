@@ -6,9 +6,11 @@ import {
   ScrollText,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 
 import { api } from "../api/client";
 import type { Settings } from "../api/types";
+import type { AppShellContext } from "../components/AppShell";
 import { Button } from "../components/Button";
 import { useCoversStatus } from "../hooks/useCoversStatus";
 import { useToasts } from "../hooks/useToasts";
@@ -16,17 +18,22 @@ import { errorMessage } from "../lib/errors";
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [sgdbKey, setSgdbKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { running: coversRunning, progress: coversProgress } = useCoversStatus();
   const { push } = useToasts();
+  const shell = useOutletContext<AppShellContext | null>();
 
   useEffect(() => {
     let alive = true;
     void api
       .getSettings()
       .then((loaded) => {
-        if (alive) setSettings(loaded);
+        if (alive) {
+          setSettings(loaded);
+          setSgdbKey(loaded.steamgriddbApiKey ?? "");
+        }
       })
       .catch((err) => {
         if (alive) setError(errorMessage(err));
@@ -39,7 +46,9 @@ export function SettingsPage() {
   async function save(patch: Parameters<typeof api.setSettings>[0]) {
     setBusy(true);
     try {
-      setSettings(await api.setSettings(patch));
+      const updated = await api.setSettings(patch);
+      setSettings(updated);
+      shell?.onSettingsChange(updated);
       setError(null);
       return true;
     } catch (err) {
@@ -206,6 +215,58 @@ export function SettingsPage() {
             />
             <span />
           </label>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">SteamGridDB</div>
+            <div className="setting-hint">
+              Постер 3:4, фон 16:9 и логотип. Запросы идут только к
+              steamgriddb.com и его CDN. Нужен бесплатный API-ключ.
+            </div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              aria-label="SteamGridDB"
+              checked={settings.steamgriddbEnabled}
+              onChange={(event) => {
+                const value = event.target.checked;
+                void save({ steamgriddbEnabled: value }).then((saved) => {
+                  if (saved && value) void refreshCovers();
+                });
+              }}
+            />
+            <span />
+          </label>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">API-ключ SteamGridDB</div>
+            <div className="setting-hint">
+              Ключ хранится локально. Получить можно в профиле SteamGridDB →
+              API.
+            </div>
+          </div>
+          <div className="setting-actions sgdb-key">
+            <input
+              aria-label="API-ключ SteamGridDB"
+              value={sgdbKey}
+              onChange={(event) => setSgdbKey(event.target.value)}
+              placeholder="вставьте ключ"
+              spellCheck={false}
+            />
+            <Button
+              variant="ghost"
+              onClick={() =>
+                void save({ steamgriddbApiKey: sgdbKey }).then((saved) => {
+                  if (saved) push("success", "Ключ SteamGridDB сохранён");
+                })
+              }
+              disabled={busy}
+            >
+              Сохранить
+            </Button>
+          </div>
         </div>
         <div className="setting-row">
           <div>

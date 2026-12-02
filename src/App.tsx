@@ -8,6 +8,7 @@ import { BrandMark } from "./components/BrandMark";
 import { useToasts } from "./hooks/useToasts";
 import { errorMessage } from "./lib/errors";
 import { GamePage } from "./pages/GamePage";
+import { CollectionsPage } from "./pages/CollectionsPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -91,6 +92,7 @@ export default function App() {
         }
       >
         <Route index element={<LibraryPage />} />
+        <Route path="collections" element={<CollectionsPage />} />
         <Route path="game/:id" element={<GamePage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="settings" element={<SettingsPage />} />

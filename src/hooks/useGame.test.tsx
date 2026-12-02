@@ -25,6 +25,8 @@ function page(bytes: number | null): GamePage {
       tags: [],
       coverFile: null,
       backdropFile: null,
+      heroFile: null,
+      logoFile: null,
       accent: null,
       coverSource: null,
       hidden: false,
@@ -46,6 +48,7 @@ function page(bytes: number | null): GamePage {
     stats: { totalSec: 0, sessionCount: 0, lastPlayed: null },
     sessions: [],
     needsChoice: false,
+    collections: [],
   };
 }
 
@@ -111,6 +114,8 @@ describe("useGame", () => {
         gameId: "ashen",
         coverFile: "C:\\covers\\ashen\\cover.webp",
         backdropFile: null,
+        heroFile: null,
+        logoFile: null,
         accent: "#a78bfa",
         source: "steam_cdn",
       }),

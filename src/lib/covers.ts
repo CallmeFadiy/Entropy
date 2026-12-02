@@ -3,6 +3,8 @@ export function coverSourceLabel(source: string | null): string | null {
     case "steam_cdn":
     case "steam_cache":
       return "Steam";
+    case "steamgriddb":
+      return "SteamGridDB";
     case "local":
       return "Локальный файл";
     case "artbook":

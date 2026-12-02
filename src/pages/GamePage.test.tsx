@@ -44,6 +44,8 @@ function page(
       tags: ["RPG", "Открытый мир"],
       coverFile: null,
       backdropFile: null,
+      heroFile: null,
+      logoFile: null,
       accent: "#d9a441",
       coverSource: null,
       hidden: false,
@@ -90,6 +92,7 @@ function page(
       },
     ],
     needsChoice: options.needsChoice ?? false,
+    collections: [],
   };
 }
 

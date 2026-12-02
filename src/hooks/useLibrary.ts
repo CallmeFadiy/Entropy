@@ -45,6 +45,9 @@ export function useLibrary() {
               ? {
                   ...game,
                   coverFile: event.coverFile,
+                  backdropFile: event.backdropFile,
+                  heroFile: event.heroFile,
+                  logoFile: event.logoFile,
                   accent: event.accent ?? game.accent,
                 }
               : game,

@@ -19,6 +19,10 @@ pub enum HttpError {
 
 pub trait HttpClient: Send + Sync {
     fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError>;
+
+    fn get_auth(&self, url: &str, _token: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+        self.get(url, max_bytes)
+    }
 }
 
 pub struct UreqClient {
@@ -42,34 +46,21 @@ impl UreqClient {
         }
     }
 
-    fn throttle(&self) {
-        let mut last = self
-            .last_request
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(previous) = *last {
-            let elapsed = previous.elapsed();
-            if elapsed < REQUEST_GAP {
-                std::thread::sleep(REQUEST_GAP - elapsed);
-            }
-        }
-        *last = Some(Instant::now());
-    }
-}
-
-impl Default for UreqClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl HttpClient for UreqClient {
-    fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+    fn request(
+        &self,
+        url: &str,
+        authorization: Option<&str>,
+        max_bytes: u64,
+    ) -> Result<Vec<u8>, HttpError> {
         self.throttle();
         let user_agent = concat!("Entropy/", env!("CARGO_PKG_VERSION"));
         let mut attempts = 0;
         let mut response = loop {
-            let result = self.agent.get(url).header("User-Agent", user_agent).call();
+            let mut request = self.agent.get(url).header("User-Agent", user_agent);
+            if let Some(token) = authorization {
+                request = request.header("Authorization", &format!("Bearer {token}"));
+            }
+            let result = request.call();
             match result {
                 Ok(response) => break response,
                 Err(ureq::Error::StatusCode(code)) if code >= 500 && attempts == 0 => {
@@ -108,6 +99,36 @@ impl HttpClient for UreqClient {
             return Err(HttpError::TooLarge);
         }
         Ok(body)
+    }
+
+    fn throttle(&self) {
+        let mut last = self
+            .last_request
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(previous) = *last {
+            let elapsed = previous.elapsed();
+            if elapsed < REQUEST_GAP {
+                std::thread::sleep(REQUEST_GAP - elapsed);
+            }
+        }
+        *last = Some(Instant::now());
+    }
+}
+
+impl Default for UreqClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl HttpClient for UreqClient {
+    fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+        self.request(url, None, max_bytes)
+    }
+
+    fn get_auth(&self, url: &str, token: &str, max_bytes: u64) -> Result<Vec<u8>, HttpError> {
+        self.request(url, Some(token), max_bytes)
     }
 }
 

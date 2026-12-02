@@ -13,7 +13,7 @@ use crate::settings;
 
 use super::{
     meta, resolve, steam, CoverMeta, CoverSource, HttpClient, ResolveContext, ResolveInput,
-    UreqClient,
+    SteamGridDb, UreqClient,
 };
 
 #[derive(Debug, Clone)]
@@ -34,6 +34,8 @@ pub struct CoverUpdated {
     pub game_id: String,
     pub cover_file: Option<String>,
     pub backdrop_file: Option<String>,
+    pub hero_file: Option<String>,
+    pub logo_file: Option<String>,
     pub accent: Option<String>,
     pub source: String,
 }
@@ -193,6 +195,8 @@ pub fn process_targets(
                     game_id: target.game_id.clone(),
                     cover_file: visible_cover,
                     backdrop_file: None,
+                    hero_file: None,
+                    logo_file: None,
                     accent: None,
                     source: CoverSource::Generated.as_str().into(),
                 });
@@ -208,6 +212,14 @@ pub fn process_targets(
                             backdrop_file: Some(
                                 resolved.files.backdrop.to_string_lossy().to_string(),
                             ),
+                            hero_file: resolved
+                                .hero
+                                .as_ref()
+                                .map(|path| path.to_string_lossy().to_string()),
+                            logo_file: resolved
+                                .logo
+                                .as_ref()
+                                .map(|path| path.to_string_lossy().to_string()),
                             accent: Some(resolved.files.accent.clone()),
                             source: resolved.source.as_str().into(),
                         });
@@ -246,6 +258,10 @@ fn clear_missing_cover(
     game.cover_path = None;
     game.backdrop_path = None;
     game.accent = None;
+    if let Some(dir) = target.cover_path.as_deref().and_then(Path::parent) {
+        let _ = std::fs::remove_file(dir.join("hero.webp"));
+        let _ = std::fs::remove_file(dir.join("logo.png"));
+    }
     game.updated_at = now;
     db::update_game(conn, &game)?;
     Ok(true)
@@ -281,6 +297,12 @@ fn save_cover(
         if let Err(err) = meta::write(dir, &meta) {
             tracing::warn!(game_id = %target.game_id, error = %err, "cover metadata write failed");
         }
+        if resolved.hero.is_none() {
+            let _ = std::fs::remove_file(dir.join("hero.webp"));
+        }
+        if resolved.logo.is_none() {
+            let _ = std::fs::remove_file(dir.join("logo.png"));
+        }
     }
     Ok(true)
 }
@@ -295,8 +317,13 @@ pub fn run_worker(
 ) -> Result<CoversSummary, crate::error::AppError> {
     let mut conn = db::open(db_path)?;
     let allow_network = settings::cover_downloads_enabled(&conn)?;
+    let sgdb = if settings::steamgriddb_enabled(&conn)? {
+        settings::steamgriddb_key(&conn)?.map(SteamGridDb::new)
+    } else {
+        None
+    };
     let steam = steam::discover();
-    let http = if allow_network {
+    let http = if allow_network || sgdb.is_some() {
         Some(UreqClient::new())
     } else {
         None
@@ -304,6 +331,7 @@ pub fn run_worker(
     let ctx = ResolveContext {
         http: http.as_ref().map(|client| client as &dyn HttpClient),
         steam: steam.as_ref(),
+        sgdb: sgdb.as_ref(),
         allow_network,
         now: Utc::now(),
     };

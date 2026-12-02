@@ -83,6 +83,7 @@ fn context() -> ResolveContext<'static> {
     ResolveContext {
         http: None,
         steam: None,
+        sgdb: None,
         allow_network: false,
         now: Utc::now(),
     }
@@ -312,6 +313,7 @@ fn resolves_a_steam_cover_from_appid_txt() {
     let ctx = ResolveContext {
         http: Some(&http),
         steam: None,
+        sgdb: None,
         allow_network: true,
         now: Utc::now(),
     };

@@ -11,6 +11,7 @@ pub enum CoverSource {
     Local,
     SteamCache,
     SteamCdn,
+    SteamGridDb,
     Artbook,
     Icon,
     Generated,
@@ -25,6 +26,7 @@ impl CoverSource {
             Self::Local => "local",
             Self::SteamCache => "steam_cache",
             Self::SteamCdn => "steam_cdn",
+            Self::SteamGridDb => "steamgriddb",
             Self::Artbook => "artbook",
             Self::Icon => "icon",
             Self::Generated => "generated",
@@ -65,6 +67,7 @@ pub fn is_fresh(meta: &CoverMeta, now: DateTime<Utc>, online: bool) -> bool {
     match meta.source {
         CoverSource::Manual => true,
         CoverSource::SteamCdn => age < Duration::days(90),
+        CoverSource::SteamGridDb => age < Duration::days(90),
         CoverSource::SteamCache => age < Duration::days(7),
         CoverSource::Local | CoverSource::Artbook | CoverSource::Icon => age < Duration::days(30),
         CoverSource::Generated | CoverSource::None | CoverSource::Legacy => {

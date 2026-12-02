@@ -8,6 +8,11 @@ import { errorMessage } from "../lib/errors";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
+export interface AppShellContext {
+  settings: Settings;
+  onSettingsChange: (settings: Settings) => void;
+}
+
 export function AppShell({
   settings,
   onSettingsChange,
@@ -116,7 +121,7 @@ export function AppShell({
           </div>
         ) : null}
         <main className="content">
-          <Outlet />
+          <Outlet context={{ settings, onSettingsChange }} />
         </main>
       </div>
     </div>

@@ -105,6 +105,8 @@ fn settings_round_trip_and_validation() {
         return_after_game: Some(false),
         download_covers: Some(true),
         show_hidden: Some(true),
+        steamgriddb_enabled: None,
+        steamgriddb_api_key: None,
     };
     let saved = set_settings(&conn, &patch, data.path(), "0.1.0").unwrap();
     assert_eq!(saved.after_launch, "keep");
@@ -223,7 +225,7 @@ fn creates_a_daily_backup() {
     let version: i64 = backup
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
 }
 
 #[test]

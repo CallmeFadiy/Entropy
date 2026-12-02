@@ -55,7 +55,7 @@ fn migrate_creates_schema_and_view() {
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
     let view: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='game_stats'",
@@ -64,6 +64,14 @@ fn migrate_creates_schema_and_view() {
         )
         .unwrap();
     assert_eq!(view, 1);
+    let collections: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='collections'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(collections, 1);
 }
 
 #[test]
@@ -94,7 +102,7 @@ fn migrates_v1_database_and_adds_hidden_column() {
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
     let hidden_columns: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM pragma_table_info('games') WHERE name = 'hidden'",
@@ -222,4 +230,114 @@ fn rewrites_cover_paths_after_data_dir_migration() {
         updated.backdrop_path.as_deref(),
         Some(r"C:\New\covers\g1\backdrop.webp")
     );
+}
+
+fn test_collection(id: &str, name: &str, sort_order: i64) -> Collection {
+    let now = Utc::now();
+    Collection {
+        id: id.to_string(),
+        name: name.to_string(),
+        sort_order,
+        created_at: now,
+        updated_at: now,
+    }
+}
+
+#[test]
+fn collections_crud_and_membership() {
+    let mut conn = open_in_memory().unwrap();
+    migrate(&mut conn).unwrap();
+    insert_game(&conn, &test_game("g1")).unwrap();
+    insert_game(&conn, &test_game("g2")).unwrap();
+
+    insert_collection(&conn, &test_collection("c2", "На вечер", 2)).unwrap();
+    insert_collection(&conn, &test_collection("c1", "Кооператив", 1)).unwrap();
+    let listed = list_collections(&conn).unwrap();
+    assert_eq!(
+        listed
+            .iter()
+            .map(|item| item.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["c1", "c2"]
+    );
+
+    set_game_collections(
+        &mut conn,
+        "g1",
+        &["c1".to_string(), "c2".to_string()],
+        Utc::now(),
+    )
+    .unwrap();
+    set_game_collections(&mut conn, "g1", &["c2".to_string()], Utc::now()).unwrap();
+    assert_eq!(collection_ids_for_game(&conn, "g1").unwrap(), vec!["c2"]);
+    assert_eq!(
+        collections_for_game(&conn, "g1")
+            .unwrap()
+            .into_iter()
+            .map(|item| item.name)
+            .collect::<Vec<_>>(),
+        vec!["На вечер"]
+    );
+
+    let counts: std::collections::HashMap<_, _> =
+        collection_counts(&conn).unwrap().into_iter().collect();
+    assert_eq!(counts.get("c1"), Some(&0));
+    assert_eq!(counts.get("c2"), Some(&1));
+
+    let mut updated = test_collection("c2", "На вечер вдвоём", 2);
+    updated.updated_at = Utc::now();
+    update_collection(&conn, &updated).unwrap();
+    assert_eq!(list_collections(&conn).unwrap()[1].name, "На вечер вдвоём");
+
+    assert!(delete_collection(&conn, "c2").unwrap());
+    assert!(collection_ids_for_game(&conn, "g1").unwrap().is_empty());
+    assert!(!delete_collection(&conn, "missing").unwrap());
+}
+
+#[test]
+fn deleting_a_game_removes_its_membership() {
+    let mut conn = open_in_memory().unwrap();
+    migrate(&mut conn).unwrap();
+    insert_game(&conn, &test_game("g1")).unwrap();
+    insert_collection(&conn, &test_collection("c1", "Кооператив", 1)).unwrap();
+    set_game_collections(&mut conn, "g1", &["c1".to_string()], Utc::now()).unwrap();
+
+    conn.execute("DELETE FROM games WHERE id = 'g1'", [])
+        .unwrap();
+    let counts: std::collections::HashMap<_, _> =
+        collection_counts(&conn).unwrap().into_iter().collect();
+    assert_eq!(counts.get("c1"), Some(&0));
+}
+
+#[test]
+fn migrates_v2_database_to_collections() {
+    let mut conn = open_in_memory().unwrap();
+    conn.execute_batch(
+        "CREATE TABLE games (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            sort_title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            cover_path TEXT,
+            backdrop_path TEXT,
+            accent TEXT,
+            developer TEXT,
+            release_year INTEGER,
+            tags TEXT NOT NULL DEFAULT '[]',
+            favorite INTEGER NOT NULL DEFAULT 0,
+            hidden INTEGER NOT NULL DEFAULT 0,
+            manual_fields TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        PRAGMA user_version = 2;",
+    )
+    .unwrap();
+    migrate(&mut conn).unwrap();
+    let version: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, 3);
+    assert!(list_collections(&conn).unwrap().is_empty());
 }

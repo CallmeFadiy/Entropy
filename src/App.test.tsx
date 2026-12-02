@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   scanLibrary: vi.fn(),
   refreshCovers: vi.fn(),
   listGames: vi.fn(),
+  listCollections: vi.fn(),
   onScanDone: vi.fn(),
   onScanError: vi.fn(),
   onScanProgress: vi.fn(),
@@ -36,6 +37,8 @@ function settings(rootPath: string | null): Settings {
     returnAfterGame: true,
     downloadCovers: null,
     showHidden: false,
+    steamgriddbEnabled: false,
+    steamgriddbApiKey: null,
     dataDir: "C:\\data",
     dbPath: "C:\\data\\library.db",
     appVersion: "0.1.0",
@@ -61,6 +64,7 @@ describe("App", () => {
     mocks.initialRoute.mockResolvedValue({ gameId: null, error: null });
     mocks.scanLibrary.mockResolvedValue(undefined);
     mocks.listGames.mockResolvedValue([]);
+    mocks.listCollections.mockResolvedValue([]);
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onScanError.mockResolvedValue(() => undefined);
     mocks.onScanProgress.mockResolvedValue(() => undefined);
@@ -82,7 +86,7 @@ describe("App", () => {
     mocks.getSettings.mockResolvedValue(settings("D:\\Games"));
     renderApp();
     expect(
-      await screen.findByRole("heading", { name: "Игры" }),
+      await screen.findByRole("heading", { name: "Библиотека" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("app")).toBeInTheDocument();
     expect(mocks.scanLibrary).toHaveBeenCalled();

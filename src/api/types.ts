@@ -5,6 +5,9 @@ export interface GameCard {
   id: string;
   title: string;
   coverFile: string | null;
+  backdropFile: string | null;
+  heroFile: string | null;
+  logoFile: string | null;
   accent: string | null;
   totalSec: number;
   sessionCount: number;
@@ -12,6 +15,8 @@ export interface GameCard {
   addedAt: string;
   status: InstallationStatus;
   hidden: boolean;
+  tags: string[];
+  collectionIds: string[];
 }
 
 export interface GameDto {
@@ -24,10 +29,18 @@ export interface GameDto {
   tags: string[];
   coverFile: string | null;
   backdropFile: string | null;
+  heroFile: string | null;
+  logoFile: string | null;
   accent: string | null;
   coverSource: string | null;
   manualFields: string[];
   hidden: boolean;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  count: number;
 }
 
 export interface Candidate {
@@ -73,6 +86,7 @@ export interface GamePage {
   stats: StatsDto;
   sessions: SessionDto[];
   needsChoice: boolean;
+  collections: Collection[];
 }
 
 export interface Settings {
@@ -81,6 +95,8 @@ export interface Settings {
   returnAfterGame: boolean;
   downloadCovers: boolean | null;
   showHidden: boolean;
+  steamgriddbEnabled: boolean;
+  steamgriddbApiKey: string | null;
   dataDir: string;
   dbPath: string;
   appVersion: string;
@@ -92,6 +108,8 @@ export interface SettingsPatch {
   returnAfterGame?: boolean;
   downloadCovers?: boolean;
   showHidden?: boolean;
+  steamgriddbEnabled?: boolean;
+  steamgriddbApiKey?: string;
 }
 
 export interface UpdateGamePatch {
@@ -151,6 +169,8 @@ export interface CoverUpdated {
   gameId: string;
   coverFile: string | null;
   backdropFile: string | null;
+  heroFile: string | null;
+  logoFile: string | null;
   accent: string | null;
   source: string;
 }

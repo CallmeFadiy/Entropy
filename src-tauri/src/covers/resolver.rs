@@ -2,12 +2,12 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 
-use crate::images::{import_cover, import_image, CoverFiles};
+use crate::images::{import_cover, import_hero, import_image, import_logo, CoverFiles};
 
 use super::{
     appid_from_manifests, appid_from_txt, cached_cover, custom_cover, download_portrait,
     extract_artbook, extract_icon, find_artbook, find_artwork, find_explicit_cover, search,
-    CoverSource, HttpClient, SteamLibraries,
+    CoverSource, HttpClient, SteamGridDb, SteamLibraries,
 };
 
 pub struct ResolveInput<'a> {
@@ -23,6 +23,7 @@ pub struct ResolveInput<'a> {
 pub struct ResolveContext<'a> {
     pub http: Option<&'a dyn HttpClient>,
     pub steam: Option<&'a SteamLibraries>,
+    pub sgdb: Option<&'a SteamGridDb>,
     pub allow_network: bool,
     pub now: DateTime<Utc>,
 }
@@ -32,6 +33,8 @@ pub struct ResolvedCover {
     pub source: CoverSource,
     pub source_path: Option<PathBuf>,
     pub steam_app_id: Option<u32>,
+    pub hero: Option<PathBuf>,
+    pub logo: Option<PathBuf>,
 }
 
 pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCover> {
@@ -81,6 +84,42 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
         }
     }
 
+    if let (Some(sgdb), Some(http)) = (ctx.sgdb, ctx.http) {
+        if let Some(assets) = sgdb.fetch(http, input.title, input.folder_name) {
+            if let Ok(image) = image::load_from_memory(&assets.grid) {
+                if let Ok(files) = import_image(image, input.cover_dir) {
+                    let hero = assets
+                        .hero
+                        .as_deref()
+                        .and_then(|bytes| image::load_from_memory(bytes).ok())
+                        .and_then(|image| import_hero(image, input.cover_dir).ok());
+                    let logo = assets
+                        .logo
+                        .as_deref()
+                        .and_then(|bytes| image::load_from_memory(bytes).ok())
+                        .and_then(|image| import_logo(image, input.cover_dir).ok());
+                    tracing::debug!(
+                        title = input.title,
+                        sgdb_id = assets.game_id,
+                        "using SteamGridDB artwork"
+                    );
+                    return Some(ResolvedCover {
+                        files,
+                        source: CoverSource::SteamGridDb,
+                        source_path: None,
+                        steam_app_id: appid,
+                        hero,
+                        logo,
+                    });
+                }
+            }
+            tracing::debug!(
+                title = input.title,
+                "SteamGridDB grid could not be imported"
+            );
+        }
+    }
+
     if ctx.allow_network {
         if let Some(http) = ctx.http {
             if appid.is_none() {
@@ -99,6 +138,8 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
                                     source: CoverSource::SteamCdn,
                                     source_path: None,
                                     steam_app_id: Some(appid),
+                                    hero: None,
+                                    logo: None,
                                 });
                             }
                             Err(err) => {
@@ -124,6 +165,8 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
                         source: CoverSource::Artbook,
                         source_path: Some(source),
                         steam_app_id: appid,
+                        hero: None,
+                        logo: None,
                     });
                 }
                 Err(err) => {
@@ -154,6 +197,8 @@ pub fn resolve(input: &ResolveInput, ctx: &ResolveContext) -> Option<ResolvedCov
                     source: CoverSource::Icon,
                     source_path: None,
                     steam_app_id: appid,
+                    hero: None,
+                    logo: None,
                 });
             }
         } else {
@@ -177,6 +222,8 @@ fn imported(
             source: kind,
             source_path,
             steam_app_id,
+            hero: None,
+            logo: None,
         }),
         Err(err) => {
             tracing::debug!(path = %source.display(), error = %err, "local cover could not be imported");
@@ -263,6 +310,7 @@ mod tests {
         ResolveContext {
             http,
             steam,
+            sgdb: None,
             allow_network,
             now: Utc::now(),
         }

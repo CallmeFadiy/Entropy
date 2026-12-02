@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   onScanProgress: vi.fn(),
   onCoversProgress: vi.fn(),
   onCoversDone: vi.fn(),
+  listGames: vi.fn(),
+  onCoverUpdated: vi.fn(),
 }));
 
 vi.mock("../api/client", () => ({ api: mocks }));
@@ -25,6 +27,8 @@ const settings: Settings = {
   returnAfterGame: true,
   downloadCovers: null,
   showHidden: false,
+  steamgriddbEnabled: false,
+  steamgriddbApiKey: null,
   dataDir: "C:\\data",
   dbPath: "C:\\data\\library.db",
   appVersion: "0.1.0",
@@ -51,6 +55,8 @@ describe("AppShell", () => {
     mocks.onScanProgress.mockResolvedValue(() => undefined);
     mocks.onCoversProgress.mockResolvedValue(() => undefined);
     mocks.onCoversDone.mockResolvedValue(() => undefined);
+    mocks.listGames.mockResolvedValue([]);
+    mocks.onCoverUpdated.mockResolvedValue(() => undefined);
   });
 
   it("asks about Steam covers for an existing library", async () => {

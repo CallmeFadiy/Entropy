@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
+import type { Collection } from "../api/types";
 import { api, toAssetUrl } from "../api/client";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
@@ -45,6 +46,9 @@ export function GamePage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [allCollections, setAllCollections] = useState<Collection[]>([]);
+  const [selectedCollections, setSelectedCollections] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [refreshingCover, setRefreshingCover] = useState(false);
   const [title, setTitle] = useState("");
@@ -99,6 +103,8 @@ export function GamePage() {
   const needsChoice = page.needsChoice;
   const accent = game.accent ?? "#d9a441";
   const cover = toAssetUrl(game.coverFile);
+  const hero = toAssetUrl(game.heroFile ?? game.backdropFile ?? game.coverFile);
+  const logo = toAssetUrl(game.logoFile);
   const sourceLabel = coverSourceLabel(game.coverSource);
   const coverStyle = cover
     ? {
@@ -109,6 +115,13 @@ export function GamePage() {
     : {
         backgroundImage: `radial-gradient(120% 80% at 20% 0%, ${accent}55, transparent 55%), linear-gradient(155deg, ${accent}33, #0b0c0f 75%)`,
       };
+  const heroStyle = hero
+    ? {
+        backgroundImage: `linear-gradient(180deg, rgba(6,5,12,.12), rgba(6,5,12,.94)), url("${hero}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center 34%",
+      }
+    : coverStyle;
 
   function openEdit() {
     setTitle(game.title);
@@ -233,6 +246,34 @@ export function GamePage() {
     }
   }
 
+  async function openCollections() {
+    setBusy(true);
+    try {
+      const all = await api.listCollections();
+      setAllCollections(all);
+      setSelectedCollections(page?.collections.map((item) => item.id) ?? []);
+      setCollectionsOpen(true);
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCollections() {
+    setBusy(true);
+    try {
+      await api.setGameCollections(game.id, selectedCollections);
+      setCollectionsOpen(false);
+      await reload();
+      push("success", "Коллекции обновлены");
+    } catch (err) {
+      push("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function openFolder() {
     void api.openGameFolder(game.id).catch((err) => push("error", errorMessage(err)));
   }
@@ -249,7 +290,7 @@ export function GamePage() {
       </button>
 
       <div className="hero">
-        <div className="hero__bg" style={coverStyle} />
+        <div className="hero__bg" style={heroStyle} />
         <div className="hero__veil" />
         <div className="hero__inner">
           <div
@@ -267,7 +308,13 @@ export function GamePage() {
               <div className="hero__cover-source">Обложка: {sourceLabel}</div>
             ) : null}
             <div className="hero__title-row">
-              <h1 className="hero__title">{game.title}</h1>
+              {logo ? (
+                <h1 className="hero__title hero__title--logo">
+                  <img src={logo} alt={game.title} />
+                </h1>
+              ) : (
+                <h1 className="hero__title">{game.title}</h1>
+              )}
             </div>
             <div className="chips">
               {game.hidden ? <span className="chip chip--hidden">СКРЫТА</span> : null}
@@ -355,12 +402,38 @@ export function GamePage() {
             {game.tags.length ? (
               <div className="tags">
                 {game.tags.map((tag) => (
-                  <span className="tag" key={tag}>
+                  <button
+                    className="tag tag--button"
+                    key={tag}
+                    onClick={() => navigate(`/?tag=${encodeURIComponent(tag)}`)}
+                  >
                     {tag}
-                  </span>
+                  </button>
                 ))}
               </div>
             ) : null}
+          </section>
+
+          <section className="panel">
+            <h3>Коллекции</h3>
+            <div className="tags">
+              {page.collections.map((collection) => (
+                <button
+                  className="tag tag--button"
+                  key={collection.id}
+                  onClick={() => navigate(`/?collection=${collection.id}`)}
+                >
+                  {collection.name}
+                </button>
+              ))}
+              <button
+                className="tag tag--button tag--accent"
+                onClick={() => void openCollections()}
+                disabled={busy}
+              >
+                + Добавить
+              </button>
+            </div>
           </section>
 
           <section className="panel">
@@ -558,6 +631,48 @@ export function GamePage() {
           перезапустится от имени администратора и сразу запустит игру. Без
           перезапуска игра запустится, но время не сохранится.
         </p>
+      </Dialog>
+
+      <Dialog
+        open={collectionsOpen}
+        title="Коллекции игры"
+        onClose={() => setCollectionsOpen(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCollectionsOpen(false)}>
+              Отмена
+            </Button>
+            <Button variant="primary" onClick={() => void saveCollections()} disabled={busy}>
+              Сохранить
+            </Button>
+          </>
+        }
+      >
+        {allCollections.length === 0 ? (
+          <p className="muted">
+            Коллекций пока нет. Создайте их в разделе «Коллекции».
+          </p>
+        ) : (
+          <div className="collection-picker">
+            {allCollections.map((collection) => (
+              <label key={collection.id} className="collection-picker__row">
+                <input
+                  type="checkbox"
+                  checked={selectedCollections.includes(collection.id)}
+                  onChange={(event) =>
+                    setSelectedCollections((current) =>
+                      event.target.checked
+                        ? [...current, collection.id]
+                        : current.filter((id) => id !== collection.id),
+                    )
+                  }
+                />
+                <span>{collection.name}</span>
+                <small>{collection.count}</small>
+              </label>
+            ))}
+          </div>
+        )}
       </Dialog>
 
       <Dialog

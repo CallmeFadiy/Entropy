@@ -12,6 +12,8 @@ pub struct SettingsDto {
     pub return_after_game: bool,
     pub download_covers: Option<bool>,
     pub show_hidden: bool,
+    pub steamgriddb_enabled: bool,
+    pub steamgriddb_api_key: Option<String>,
     pub data_dir: String,
     pub db_path: String,
     pub app_version: String,
@@ -25,6 +27,8 @@ pub struct SettingsPatchDto {
     pub return_after_game: Option<bool>,
     pub download_covers: Option<bool>,
     pub show_hidden: Option<bool>,
+    pub steamgriddb_enabled: Option<bool>,
+    pub steamgriddb_api_key: Option<String>,
 }
 
 pub fn get_settings(
@@ -42,6 +46,11 @@ pub fn get_settings(
         show_hidden: get_setting(conn, "show_hidden")?
             .map(|value| value != "0")
             .unwrap_or(false),
+        steamgriddb_enabled: get_setting(conn, "steamgriddb_enabled")?
+            .map(|value| value != "0")
+            .unwrap_or(false),
+        steamgriddb_api_key: get_setting(conn, "steamgriddb_api_key")?
+            .filter(|value| !value.trim().is_empty()),
         data_dir: data_dir.to_string_lossy().to_string(),
         db_path: data_dir.join("library.db").to_string_lossy().to_string(),
         app_version: app_version.to_string(),
@@ -84,6 +93,12 @@ pub fn set_settings(
     if let Some(show_hidden) = patch.show_hidden {
         put_setting(conn, "show_hidden", if show_hidden { "1" } else { "0" })?;
     }
+    if let Some(enabled) = patch.steamgriddb_enabled {
+        put_setting(conn, "steamgriddb_enabled", if enabled { "1" } else { "0" })?;
+    }
+    if let Some(key) = &patch.steamgriddb_api_key {
+        put_setting(conn, "steamgriddb_api_key", key.trim())?;
+    }
     get_settings(conn, data_dir, app_version)
 }
 
@@ -91,6 +106,16 @@ pub fn cover_downloads_enabled(conn: &rusqlite::Connection) -> Result<bool, AppE
     Ok(get_setting(conn, "download_covers")?
         .map(|value| value != "0")
         .unwrap_or(false))
+}
+
+pub fn steamgriddb_enabled(conn: &rusqlite::Connection) -> Result<bool, AppError> {
+    Ok(get_setting(conn, "steamgriddb_enabled")?
+        .map(|value| value != "0")
+        .unwrap_or(false))
+}
+
+pub fn steamgriddb_key(conn: &rusqlite::Connection) -> Result<Option<String>, AppError> {
+    Ok(get_setting(conn, "steamgriddb_api_key")?.filter(|value| !value.trim().is_empty()))
 }
 
 pub fn validate_root(path: &Path) -> Result<PathBuf, AppError> {

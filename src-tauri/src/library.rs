@@ -3,6 +3,7 @@ use antropic_core::models::{Game, GameStats, Installation, InstallationStatus, S
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use uuid::Uuid;
 
 use crate::error::AppError;
 
@@ -12,6 +13,9 @@ pub struct GameCardDto {
     pub id: String,
     pub title: String,
     pub cover_file: Option<String>,
+    pub backdrop_file: Option<String>,
+    pub hero_file: Option<String>,
+    pub logo_file: Option<String>,
     pub accent: Option<String>,
     pub total_sec: i64,
     pub session_count: i64,
@@ -19,6 +23,16 @@ pub struct GameCardDto {
     pub added_at: String,
     pub status: String,
     pub hidden: bool,
+    pub tags: Vec<String>,
+    pub collection_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionDto {
+    pub id: String,
+    pub name: String,
+    pub count: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -33,6 +47,8 @@ pub struct GameDto {
     pub tags: Vec<String>,
     pub cover_file: Option<String>,
     pub backdrop_file: Option<String>,
+    pub hero_file: Option<String>,
+    pub logo_file: Option<String>,
     pub accent: Option<String>,
     pub cover_source: Option<String>,
     pub manual_fields: Vec<String>,
@@ -92,6 +108,7 @@ pub struct GamePageDto {
     pub stats: StatsDto,
     pub sessions: Vec<SessionDto>,
     pub needs_choice: bool,
+    pub collections: Vec<CollectionDto>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -127,6 +144,9 @@ pub fn list_games(
             id: game.id.clone(),
             title: game.title.clone(),
             cover_file: absolute(game.cover_path.as_deref(), data_dir),
+            backdrop_file: absolute(game.backdrop_path.as_deref(), data_dir),
+            hero_file: sibling_art(game.cover_path.as_deref(), "hero.webp", data_dir),
+            logo_file: sibling_art(game.cover_path.as_deref(), "logo.png", data_dir),
             accent: game.accent.clone(),
             total_sec: stats.total_sec,
             session_count: stats.session_count,
@@ -137,9 +157,114 @@ pub fn list_games(
                 .map(|installation| status_string(installation.status))
                 .unwrap_or_else(|| "missing".into()),
             hidden: game.hidden,
+            tags: game.tags.clone(),
+            collection_ids: db::collection_ids_for_game(conn, &id)?,
         });
     }
     Ok(cards)
+}
+
+pub fn list_collections(conn: &rusqlite::Connection) -> Result<Vec<CollectionDto>, AppError> {
+    let counts: std::collections::HashMap<_, _> =
+        db::collection_counts(conn)?.into_iter().collect();
+    Ok(db::list_collections(conn)?
+        .into_iter()
+        .map(|collection| CollectionDto {
+            count: counts.get(&collection.id).copied().unwrap_or(0),
+            id: collection.id,
+            name: collection.name,
+        })
+        .collect())
+}
+
+pub fn create_collection(
+    conn: &rusqlite::Connection,
+    name: &str,
+    now: DateTime<Utc>,
+) -> Result<CollectionDto, AppError> {
+    let name = validate_collection_name(name)?;
+    let sort_order = db::list_collections(conn)?
+        .iter()
+        .map(|collection| collection.sort_order)
+        .max()
+        .unwrap_or(0)
+        + 1;
+    let collection = antropic_core::models::Collection {
+        id: Uuid::new_v4().to_string(),
+        name,
+        sort_order,
+        created_at: now,
+        updated_at: now,
+    };
+    db::insert_collection(conn, &collection)?;
+    Ok(CollectionDto {
+        id: collection.id,
+        name: collection.name,
+        count: 0,
+    })
+}
+
+pub fn rename_collection(
+    conn: &rusqlite::Connection,
+    id: &str,
+    name: &str,
+    now: DateTime<Utc>,
+) -> Result<CollectionDto, AppError> {
+    let name = validate_collection_name(name)?;
+    let mut collection = db::list_collections(conn)?
+        .into_iter()
+        .find(|collection| collection.id == id)
+        .ok_or_else(|| AppError::new("not_found", "collection does not exist"))?;
+    collection.name = name;
+    collection.updated_at = now;
+    db::update_collection(conn, &collection)?;
+    let count = db::collection_counts(conn)?
+        .into_iter()
+        .find(|(collection_id, _)| collection_id == id)
+        .map(|(_, count)| count)
+        .unwrap_or(0);
+    Ok(CollectionDto {
+        id: collection.id,
+        name: collection.name,
+        count,
+    })
+}
+
+pub fn delete_collection(conn: &rusqlite::Connection, id: &str) -> Result<(), AppError> {
+    if !db::delete_collection(conn, id)? {
+        return Err(AppError::new("not_found", "collection does not exist"));
+    }
+    Ok(())
+}
+
+pub fn set_game_collections(
+    conn: &mut rusqlite::Connection,
+    game_id: &str,
+    collection_ids: &[String],
+    now: DateTime<Utc>,
+    data_dir: &Path,
+) -> Result<GamePageDto, AppError> {
+    db::get_game(conn, game_id)?
+        .ok_or_else(|| AppError::new("not_found", "game does not exist"))?;
+    db::set_game_collections(conn, game_id, collection_ids, now)?;
+    get_game_page(conn, game_id, data_dir)
+}
+
+fn validate_collection_name(name: &str) -> Result<String, AppError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(AppError::new(
+            "invalid_name",
+            "collection name cannot be empty",
+        ));
+    }
+    if name.chars().count() > 60 {
+        return Err(AppError::new(
+            "invalid_name",
+            "collection name is longer than 60 characters",
+        ));
+    }
+    Ok(name.to_string())
 }
 
 pub fn get_game_page(
@@ -152,6 +277,14 @@ pub fn get_game_page(
     let installation = db::installation_for_game(conn, id)?;
     let stats = db::stats_for_game(conn, id)?;
     let sessions = db::sessions_for_game(conn, id, 10)?;
+    let collections = db::collections_for_game(conn, id)?
+        .into_iter()
+        .map(|collection| CollectionDto {
+            id: collection.id,
+            name: collection.name,
+            count: 0,
+        })
+        .collect();
     Ok(GamePageDto {
         game: to_game_dto(&game, data_dir),
         needs_choice: installation
@@ -160,6 +293,7 @@ pub fn get_game_page(
         installation: installation.as_ref().map(to_installation_dto),
         stats: to_stats_dto(&stats),
         sessions: sessions.iter().map(to_session_dto).collect(),
+        collections,
     })
 }
 
@@ -250,6 +384,7 @@ pub fn set_game_cover(
     let out_dir = data_dir.join("covers").join(id);
     let files = crate::images::import_cover(source, &out_dir)
         .map_err(|err| AppError::new("cover", err.to_string()))?;
+    crate::images::remove_sgdb_art(&out_dir);
 
     game.cover_path = Some(files.cover.to_string_lossy().to_string());
     game.backdrop_path = Some(files.backdrop.to_string_lossy().to_string());
@@ -400,6 +535,8 @@ fn to_game_dto(game: &Game, data_dir: &Path) -> GameDto {
         tags: game.tags.clone(),
         cover_file: absolute(game.cover_path.as_deref(), data_dir),
         backdrop_file: absolute(game.backdrop_path.as_deref(), data_dir),
+        hero_file: sibling_art(game.cover_path.as_deref(), "hero.webp", data_dir),
+        logo_file: sibling_art(game.cover_path.as_deref(), "logo.png", data_dir),
         accent: game.accent.clone(),
         cover_source: cover_source(game),
         manual_fields: game.manual_fields.clone(),
@@ -475,6 +612,17 @@ fn status_string(status: InstallationStatus) -> String {
 }
 
 #[allow(dead_code)]
+fn sibling_art(cover: Option<&str>, name: &str, data_dir: &Path) -> Option<String> {
+    let cover = cover?;
+    let path = Path::new(cover).parent()?.join(name);
+    if path.is_file() {
+        let text = path.to_string_lossy();
+        absolute(Some(text.as_ref()), data_dir)
+    } else {
+        None
+    }
+}
+
 fn absolute(value: Option<&str>, data_dir: &Path) -> Option<String> {
     value.map(|value| {
         let path = Path::new(value);

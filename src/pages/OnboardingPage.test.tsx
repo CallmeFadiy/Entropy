@@ -19,6 +19,8 @@ const saved: Settings = {
   returnAfterGame: true,
   downloadCovers: false,
   showHidden: false,
+  steamgriddbEnabled: false,
+  steamgriddbApiKey: null,
   dataDir: "C:\\data",
   dbPath: "C:\\data\\library.db",
   appVersion: "0.1.0",

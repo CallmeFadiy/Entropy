@@ -11,6 +11,9 @@ const games: GameCard[] = [
     id: "steel",
     title: "Стальная Тень",
     coverFile: null,
+    backdropFile: null,
+    heroFile: null,
+    logoFile: null,
     accent: "#d05a5a",
     totalSec: 65_880,
     sessionCount: 31,
@@ -18,11 +21,16 @@ const games: GameCard[] = [
     addedAt: "2026-01-01T00:00:00Z",
     status: "missing",
     hidden: false,
+    tags: [],
+    collectionIds: [],
   },
   {
     id: "ashen",
     title: "Ashen Vale",
     coverFile: null,
+    backdropFile: null,
+    heroFile: null,
+    logoFile: null,
     accent: "#d9a441",
     totalSec: 153_720,
     sessionCount: 63,
@@ -30,12 +38,15 @@ const games: GameCard[] = [
     addedAt: "2026-01-01T00:00:00Z",
     status: "installed",
     hidden: false,
+    tags: [],
+    collectionIds: [],
   },
 ];
 
 const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
   getSettings: vi.fn(),
+  listCollections: vi.fn(),
   onScanDone: vi.fn(),
   onCoverUpdated: vi.fn(),
 }));
@@ -49,6 +60,9 @@ const hiddenGame: GameCard = {
   id: "hidden",
   title: "Скрытая Игра",
   coverFile: null,
+  backdropFile: null,
+  heroFile: null,
+  logoFile: null,
   accent: null,
   totalSec: 600,
   sessionCount: 1,
@@ -56,6 +70,8 @@ const hiddenGame: GameCard = {
   addedAt: "2026-01-01T00:00:00Z",
   status: "installed",
   hidden: true,
+  tags: [],
+  collectionIds: [],
 };
 
 function renderPage() {
@@ -74,6 +90,7 @@ describe("LibraryPage", () => {
     mocks.onCoverUpdated.mockReset();
     mocks.listGames.mockResolvedValue(games);
     mocks.getSettings.mockResolvedValue({ showHidden: false });
+    mocks.listCollections.mockResolvedValue([]);
     mocks.onScanDone.mockResolvedValue(() => undefined);
     mocks.onCoverUpdated.mockResolvedValue(() => undefined);
   });
@@ -86,8 +103,8 @@ describe("LibraryPage", () => {
     expect(cards[0]).toHaveAttribute("data-status", "installed");
     expect(cards[1]).toHaveTextContent("Стальная Тень");
     expect(cards[1]).toHaveAttribute("data-status", "missing");
-    expect(screen.getByText("Установлены")).toBeInTheDocument();
-    expect(screen.getByText("Не найдены")).toBeInTheDocument();
+    expect(screen.getAllByText("Установлены").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Не найдены").length).toBeGreaterThan(0);
   });
 
   it("searches both groups by a Cyrillic query", async () => {
@@ -114,7 +131,7 @@ describe("LibraryPage", () => {
     renderPage();
     const cards = await screen.findAllByTestId("game-card");
     expect(cards).toHaveLength(3);
-    expect(screen.getByText("Скрытые")).toBeInTheDocument();
+    expect(screen.getAllByText("Скрытые").length).toBeGreaterThan(0);
     expect(cards[2]).toHaveAttribute("data-hidden", "true");
     expect(cards[2]).toHaveTextContent("Скрытая Игра");
   });

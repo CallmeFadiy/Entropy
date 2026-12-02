@@ -18,6 +18,9 @@ function card(
     id: title,
     title,
     coverFile: null,
+    backdropFile: null,
+    heroFile: null,
+    logoFile: null,
     accent: null,
     totalSec,
     sessionCount: 1,
@@ -25,6 +28,8 @@ function card(
     addedAt: "2026-01-01T00:00:00Z",
     status,
     hidden,
+    tags: [],
+    collectionIds: [],
   };
 }
 
@@ -54,6 +59,24 @@ describe("library grouping", () => {
     expect(searchGames(games, "тень").map((game) => game.title)).toEqual([
       "Стальная Тень",
     ]);
+  });
+
+  it("searches tags and collection names", () => {
+    const searchable: GameCard[] = [
+      { ...card("Ashen Vale", "installed", 10), tags: ["RPG"] },
+      {
+        ...card("Neon Drift", "installed", 10),
+        collectionIds: ["c1"],
+      },
+    ];
+    expect(searchGames(searchable, "rpg").map((game) => game.title)).toEqual([
+      "Ashen Vale",
+    ]);
+    expect(
+      searchGames(searchable, "вечер", { c1: "На вечер" }).map(
+        (game) => game.title,
+      ),
+    ).toEqual(["Neon Drift"]);
   });
 
   it("sorts Russian titles with a collator", () => {

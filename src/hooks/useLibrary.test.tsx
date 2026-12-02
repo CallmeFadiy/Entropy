@@ -17,6 +17,9 @@ const games: GameCard[] = [
     id: "ashen",
     title: "Ashen Vale",
     coverFile: null,
+    backdropFile: null,
+    heroFile: null,
+    logoFile: null,
     accent: "#d9a441",
     totalSec: 0,
     sessionCount: 0,
@@ -24,6 +27,8 @@ const games: GameCard[] = [
     addedAt: "2026-01-01T00:00:00Z",
     status: "installed",
     hidden: false,
+    tags: [],
+    collectionIds: [],
   },
 ];
 
@@ -53,6 +58,8 @@ describe("useLibrary", () => {
         gameId: "ashen",
         coverFile: "C:\\covers\\ashen\\cover.webp",
         backdropFile: null,
+        heroFile: null,
+        logoFile: null,
         accent: "#a78bfa",
         source: "steam_cdn",
       }),

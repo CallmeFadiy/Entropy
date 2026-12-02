@@ -5,6 +5,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 import { mockApi } from "./mock";
 import type {
+  Collection,
   CoverUpdated,
   CoversProgress,
   CoversSummary,
@@ -27,6 +28,14 @@ const realApi = {
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (patch: SettingsPatch) => invoke<Settings>("set_settings", { patch }),
   listGames: () => invoke<GameCard[]>("list_games"),
+  listCollections: () => invoke<Collection[]>("list_collections"),
+  createCollection: (name: string) =>
+    invoke<Collection>("create_collection", { name }),
+  renameCollection: (id: string, name: string) =>
+    invoke<Collection>("rename_collection", { id, name }),
+  deleteCollection: (id: string) => invoke<void>("delete_collection", { id }),
+  setGameCollections: (gameId: string, collectionIds: string[]) =>
+    invoke<GamePage>("set_game_collections", { gameId, collectionIds }),
   getGame: (id: string) => invoke<GamePage>("get_game", { id }),
   updateGame: (id: string, patch: UpdateGamePatch) =>
     invoke<GamePage>("update_game", { id, patch }),

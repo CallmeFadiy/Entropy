@@ -1,4 +1,5 @@
 import type {
+  Collection,
   CoverUpdated,
   CoversProgress,
   CoversSummary,
@@ -52,6 +53,8 @@ const pages: Record<string, GamePage> = {
       accent: "#d9a441",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -75,6 +78,7 @@ const pages: Record<string, GamePage> = {
       session("s-a4", 8, 7_500),
     ],
     needsChoice: false,
+    collections: [],
   },
   neon: {
     game: {
@@ -91,6 +95,8 @@ const pages: Record<string, GamePage> = {
       accent: "#ff4d8d",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -113,6 +119,7 @@ const pages: Record<string, GamePage> = {
       session("s-n3", 6, 3_060),
     ],
     needsChoice: false,
+    collections: [],
   },
   steel: {
     game: {
@@ -129,6 +136,8 @@ const pages: Record<string, GamePage> = {
       accent: "#d05a5a",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -151,6 +160,7 @@ const pages: Record<string, GamePage> = {
       session("s-st3", 27, 9_420),
     ],
     needsChoice: false,
+    collections: [],
   },
   driftwood: {
     game: {
@@ -167,6 +177,8 @@ const pages: Record<string, GamePage> = {
       accent: "#6fae8a",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -185,6 +197,7 @@ const pages: Record<string, GamePage> = {
     stats: { totalSec: 24_480, sessionCount: 14, lastPlayed: daysAgo(5) },
     sessions: [session("s-d1", 5, 3_240), session("s-d2", 8, 4_320)],
     needsChoice: false,
+    collections: [],
   },
   signal: {
     game: {
@@ -201,6 +214,8 @@ const pages: Record<string, GamePage> = {
       accent: "#7d8cff",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -219,6 +234,7 @@ const pages: Record<string, GamePage> = {
     stats: { totalSec: 12_240, sessionCount: 9, lastPlayed: daysAgo(31) },
     sessions: [session("s-sl1", 31, 2_460), session("s-sl2", 34, 3_960)],
     needsChoice: false,
+    collections: [],
   },
   snow: {
     game: {
@@ -235,6 +251,8 @@ const pages: Record<string, GamePage> = {
       accent: "#e0b1a4",
       coverSource: null,
       hidden: false,
+      heroFile: null,
+      logoFile: null,
       manualFields: [],
     },
     installation: {
@@ -253,6 +271,7 @@ const pages: Record<string, GamePage> = {
     stats: { totalSec: 5_760, sessionCount: 3, lastPlayed: daysAgo(14) },
     sessions: [session("s-sn1", 14, 3_120)],
     needsChoice: false,
+    collections: [],
   },
 };
 
@@ -262,10 +281,14 @@ let settings: Settings = {
   returnAfterGame: true,
   downloadCovers: null,
   showHidden: false,
+  steamgriddbEnabled: false,
+  steamgriddbApiKey: null,
   dataDir: "%LOCALAPPDATA%\\EntropyData",
   dbPath: "%LOCALAPPDATA%\\EntropyData\\library.db",
   appVersion: "0.1.0",
 };
+
+let mockCollections: Collection[] = [];
 
 const listeners = {
   scan: [] as Array<(event: ScanProgress) => void>,
@@ -286,9 +309,14 @@ function toCard(page: GamePage): GameCard {
     totalSec: page.stats.totalSec,
     sessionCount: page.stats.sessionCount,
     lastPlayed: page.stats.lastPlayed,
+    backdropFile: page.game.backdropFile,
+    heroFile: page.game.heroFile,
+    logoFile: page.game.logoFile,
     addedAt: daysAgo(40),
     status: page.installation?.status ?? "missing",
     hidden: page.game.hidden,
+    tags: page.game.tags,
+    collectionIds: [],
   };
 }
 
@@ -351,6 +379,26 @@ export const mockApi = {
   },
   async listGames(): Promise<GameCard[]> {
     return Object.values(pages).map(toCard);
+  },
+  async listCollections(): Promise<Collection[]> {
+    return mockCollections.map((collection) => ({ ...collection }));
+  },
+  async createCollection(name: string): Promise<Collection> {
+    const collection = { id: `c-${mockCollections.length + 1}`, name, count: 0 };
+    mockCollections = [...mockCollections, collection];
+    return collection;
+  },
+  async renameCollection(id: string, name: string): Promise<Collection> {
+    mockCollections = mockCollections.map((collection) =>
+      collection.id === id ? { ...collection, name } : collection,
+    );
+    return mockCollections.find((collection) => collection.id === id)!;
+  },
+  async deleteCollection(id: string): Promise<void> {
+    mockCollections = mockCollections.filter((collection) => collection.id !== id);
+  },
+  async setGameCollections(id: string, _collectionIds: string[]): Promise<GamePage> {
+    return this.getGame(id);
   },
   async getGame(id: string): Promise<GamePage> {
     const page = pages[id];

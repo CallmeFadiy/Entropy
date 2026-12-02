@@ -102,6 +102,32 @@ pub fn import_image(image: DynamicImage, out_dir: &Path) -> Result<CoverFiles, I
     })
 }
 
+pub fn import_hero(image: DynamicImage, out_dir: &Path) -> Result<PathBuf, ImageError> {
+    std::fs::create_dir_all(out_dir)?;
+    let hero = image.resize_to_fill(1600, 900, FilterType::Lanczos3);
+    let path = out_dir.join("hero.webp");
+    let temp = out_dir.join("hero.webp.tmp");
+    hero.save_with_format(&temp, ImageFormat::WebP)?;
+    std::fs::rename(temp, &path)?;
+    Ok(path)
+}
+
+pub fn import_logo(image: DynamicImage, out_dir: &Path) -> Result<PathBuf, ImageError> {
+    std::fs::create_dir_all(out_dir)?;
+    let logo = image.resize(800, 400, FilterType::Lanczos3);
+    let path = out_dir.join("logo.png");
+    let temp = out_dir.join("logo.png.tmp");
+    logo.save_with_format(&temp, ImageFormat::Png)?;
+    std::fs::rename(temp, &path)?;
+    Ok(path)
+}
+
+pub fn remove_sgdb_art(out_dir: &Path) {
+    for name in ["hero.webp", "logo.png"] {
+        let _ = std::fs::remove_file(out_dir.join(name));
+    }
+}
+
 pub fn accent_from_image(img: &DynamicImage) -> String {
     let small = img.resize_exact(32, 32, FilterType::Triangle).to_rgb8();
     let mut bins = [0.0_f32; 12];
