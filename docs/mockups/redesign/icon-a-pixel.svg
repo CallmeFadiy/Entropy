@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="iris" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="0.52" stop-color="#f472b6"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.22" cy="0.12" r="0.55">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.82" cy="0.28" r="0.5">
+      <stop offset="0" stop-color="#f472b6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#f472b6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="0.55" cy="0.95" r="0.55">
+      <stop offset="0" stop-color="#60a5fa" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="224" fill="#0b0814"/>
+  <rect x="2" y="2" width="1020" height="1020" rx="222" fill="none" stroke="#a78bfa" stroke-opacity="0.18" stroke-width="4"/>
+  <rect width="1024" height="1024" rx="224" fill="url(#glowA)"/>
+  <rect width="1024" height="1024" rx="224" fill="url(#glowB)"/>
+  <rect width="1024" height="1024" rx="224" fill="url(#glowC)"/>
+
+  <g fill="url(#iris)">
+    <rect x="212" y="212" width="100" height="100" rx="18"/>
+    <rect x="328" y="212" width="100" height="100" rx="18"/>
+    <rect x="444" y="212" width="100" height="100" rx="18"/>
+    <rect x="560" y="212" width="100" height="100" rx="18"/>
+
+    <rect x="212" y="328" width="100" height="100" rx="18"/>
+
+    <rect x="212" y="444" width="100" height="100" rx="18"/>
+    <rect x="328" y="444" width="100" height="100" rx="18"/>
+    <rect x="444" y="444" width="100" height="100" rx="18"/>
+
+    <rect x="212" y="560" width="100" height="100" rx="18"/>
+
+    <rect x="212" y="676" width="100" height="100" rx="18"/>
+    <rect x="328" y="676" width="100" height="100" rx="18"/>
+    <rect x="444" y="676" width="100" height="100" rx="18"/>
+    <rect x="560" y="676" width="100" height="100" rx="18"/>
+  </g>
+
+  <g fill="url(#iris)">
+    <rect x="700" y="340" width="44" height="44" rx="10" opacity="0.48"/>
+    <rect x="728" y="478" width="28" height="28" rx="7" opacity="0.32"/>
+    <rect x="760" y="604" width="18" height="18" rx="5" opacity="0.22"/>
+    <rect x="196" y="812" width="20" height="20" rx="6" opacity="0.26"/>
+    <rect x="636" y="812" width="38" height="38" rx="9" opacity="0.40"/>
+  </g>
+
+  <g fill="none" stroke="url(#iris)" stroke-linecap="round" opacity="0.22" filter="url(#soft)">
+    <path d="M212 812 C 340 760, 420 900, 560 820 S 760 760, 820 700" stroke-width="6"/>
+  </g>
+</svg>

@@ -49,6 +49,9 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot'
 
 APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+Launcher-иконка — **D · Collapse** (четыре угла сходятся к пикселю): градиент
+Iris на тёмной плитке, PNG в `mipmap-mdpi`…`mipmap-xxxhdpi`.
+
 Установка на запущенный эмулятор:
 
 ```powershell

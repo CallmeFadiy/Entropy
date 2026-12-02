@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Entropy — направления редизайна</title>
+<style>
+  :root {
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #060608; color: #eee; font-family: var(--sans); }
+  body { padding: 36px; }
+  .board-head { max-width: 1440px; margin: 0 auto 26px; }
+  .board-head h1 { margin: 0 0 8px; font: 600 30px/1.15 var(--display); letter-spacing: -0.035em; }
+  .board-head p { margin: 0; max-width: 980px; color: #a8a4b4; font-size: 14px; line-height: 1.65; }
+  .frame-wrap { max-width: 1440px; margin: 0 auto 44px; }
+  .frame-label { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px 2px; }
+  .frame-label b { font: 600 12px/1 var(--mono); letter-spacing: 0.08em; color: #d9d2ea; }
+  .frame-label span { color: #777182; font-size: 12px; }
+  .frame {
+    width: 1440px; height: 900px; overflow: hidden; position: relative;
+    display: flex; color: var(--text); background: var(--bg);
+    font-family: var(--sans); border: 1px solid #24222b; border-radius: 10px;
+  }
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon-sm { width: 14px; height: 14px; }
+  .icon-xs { width: 12px; height: 12px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); }
+  img { display: block; }
+
+  /* ---------- shared shell ---------- */
+  .side { width: 248px; flex: none; background: var(--side); border-right: 1px solid var(--line); padding: 20px 16px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 20px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand b { display: block; font-family: var(--mono); font-size: 13px; letter-spacing: 0.16em; }
+  .brand small { display: block; margin-top: 3px; color: var(--dim); font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.14em; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav a { display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 13px; text-decoration: none; }
+  .nav a.active { background: var(--nav-active); color: var(--text); }
+  .nav a .count { margin-left: auto; color: var(--dim); font: 10px var(--mono); }
+  .side-filter { margin: 16px 0 12px; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--dim); font-size: 11px; }
+  .side-title { margin: 8px 10px 6px; color: var(--dim); font: 9px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  .recent { display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+  .recent a { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px; border-radius: 5px; color: var(--muted); font-size: 11.5px; text-decoration: none; white-space: nowrap; }
+  .recent a:hover { background: var(--nav-active); color: var(--text); }
+  .recent img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; }
+  .side-foot { margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid var(--line); color: var(--dim); font: 9px/1.5 var(--mono); }
+  .side-foot b { color: var(--muted); font-weight: 400; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { height: 62px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 26px; border-bottom: 1px solid var(--line); }
+  .search { flex: 1; max-width: 640px; height: 36px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font-size: 12px; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: 9.5px var(--mono); white-space: nowrap; }
+  .pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--avatar); border: 1px solid var(--line); }
+  .content { padding: 0 26px 24px; overflow: hidden; }
+  .hero { position: relative; height: 328px; overflow: hidden; border-radius: var(--hero-radius); background: #111; }
+  .hero > img.bg { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
+  .hero .shade { position: absolute; inset: 0; background: var(--hero-shade); }
+  .hero .inner { position: absolute; left: 28px; bottom: 24px; right: 28px; display: flex; align-items: flex-end; gap: 24px; }
+  .hero .copy { max-width: 620px; }
+  .hero .kicker { color: var(--hero-kicker); font: 9.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  .hero .logo { height: 74px; width: auto; max-width: 360px; object-fit: contain; margin: 8px 0 8px; }
+  .hero p { margin: 0; max-width: 600px; color: var(--hero-text); font-size: 12.5px; line-height: 1.55; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+  .hero .actions { display: flex; gap: 8px; margin-left: auto; }
+  .btn { height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 16px; border: 1px solid transparent; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .btn.primary { background: var(--button); color: var(--button-text); }
+  .btn.ghost { border-color: var(--hero-line); background: rgba(10,10,14,.26); color: var(--hero-text); backdrop-filter: blur(8px); }
+  .quick { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+  .chip { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: 11px; }
+  .chip.active { background: var(--chip-active); color: var(--chip-active-text); border-color: var(--chip-active-border); }
+  .quick .grow { flex: 1; }
+  .sgdb { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font: 9.5px var(--mono); }
+  .section-head { display: flex; align-items: center; margin: 12px 0 8px; }
+  .section-head h2 { margin: 0; font: 600 17px/1.2 var(--display); letter-spacing: -0.02em; }
+  .section-head a { margin-left: auto; color: var(--dim); font-size: 10.5px; text-decoration: none; }
+  .landscape-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .capsule { position: relative; height: 148px; overflow: hidden; border-radius: var(--card-radius); background: #16161b; border: 1px solid var(--line); }
+  .capsule img { width: 100%; height: 100%; object-fit: cover; }
+  .capsule .veil { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(4,4,8,.9) 100%); }
+  .capsule .title { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; align-items: center; gap: 7px; color: #fff; font-size: 12px; font-weight: 600; }
+  .capsule .title img { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(255,255,255,.22); }
+  .capsule .meta { position: absolute; right: 10px; top: 9px; padding: 2px 5px; border-radius: 3px; background: rgba(5,5,10,.72); color: #d9d6e3; font: 8px var(--mono); }
+  .collection-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .collection { position: relative; height: 104px; overflow: hidden; border-radius: var(--card-radius); border: 1px solid var(--line); background: #17171d; }
+  .collection img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+  .collection .veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,5,9,.9), rgba(5,5,9,.3)); }
+  .collection .copy { position: absolute; left: 13px; bottom: 11px; }
+  .collection b { display: block; font-size: 13px; font-weight: 600; }
+  .collection span { display: block; margin-top: 3px; color: var(--muted); font: 9px var(--mono); }
+  .collection .cover-stack { position: absolute; right: 12px; bottom: 10px; display: flex; }
+  .collection .cover-stack img { position: static; width: 22px; height: 30px; border-radius: 2px; border: 1px solid rgba(255,255,255,.22); margin-left: -5px; opacity: 1; object-fit: cover; }
+
+  /* ---------- A cinematic ---------- */
+  .dir-a {
+    --bg:#0b0c0f; --side:#0e1014; --panel:#15181d; --line:#292c33; --nav-active:#1d2026;
+    --text:#f2f3f5; --muted:#a2a9b3; --dim:#727985; --accent:#f0c17b; --ok:#7ee2a8;
+    --avatar:#2a2d35; --button:#f4f4f5; --button-text:#0b0c0f; --hero-line:rgba(255,255,255,.28);
+    --hero-shade:linear-gradient(180deg, rgba(5,5,8,.06) 25%, rgba(5,5,8,.82) 100%);
+    --hero-kicker:#e9c38d; --hero-text:#dedee3; --hero-radius:4px; --card-radius:4px;
+    --chip-active:#f2f3f5; --chip-active-text:#101114; --chip-active-border:#f2f3f5;
+  }
+  .dir-a .hero .logo { filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
+  .dir-a .capsule .title { text-shadow: 0 1px 8px rgba(0,0,0,.85); }
+  .dir-a .collection { border-radius: 4px; }
+  .a-page .hero-page { position: relative; height: 346px; margin: 0 -26px; overflow: hidden; }
+  .a-page .hero-page > img { width: 100%; height: 100%; object-fit: cover; object-position: center 34%; }
+  .a-page .hero-page .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,5,8,.16) 20%, rgba(11,12,15,.95) 100%); }
+  .a-page .hero-page .copy { position: absolute; left: 26px; bottom: 22px; right: 26px; display: flex; align-items: end; gap: 20px; }
+  .a-page .hero-page .logo { height: 64px; width: auto; margin-bottom: 6px; }
+  .a-page .hero-page h1 { margin: 0; font-size: 31px; letter-spacing: -.03em; }
+  .a-page .hero-page p { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; }
+  .a-page .hero-page .actions { margin-left: auto; display: flex; gap: 8px; }
+  .a-page .page-cols { display: grid; grid-template-columns: 1fr 330px; gap: 22px; margin-top: 20px; }
+  .a-page .panel { border: 1px solid var(--line); border-radius: 5px; background: var(--panel); padding: 16px; }
+  .a-page .panel + .panel { margin-top: 12px; }
+  .a-page h3 { margin: 0 0 9px; font-size: 13px; }
+  .a-page p.body { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+  .a-page .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 0; overflow: hidden; }
+  .a-page .stat { padding: 14px 12px; background: var(--panel); }
+  .a-page .stat b { display: block; font-size: 18px; font-weight: 600; }
+  .a-page .stat span { display: block; margin-top: 3px; color: var(--dim); font: 8.5px var(--mono); }
+  .a-page .tagrow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .a-page .tag { padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font: 9px var(--mono); }
+  .a-page .session { display: flex; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; }
+  .a-page .session:first-of-type { border-top: 0; }
+  .a-page .session span:last-child { margin-left: auto; color: var(--ok); font: 8.5px var(--mono); }
+  .a-page .cover-source { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--accent); font: 9px var(--mono); }
+
+  /* ---------- B terminal cinema ---------- */
+  .dir-b {
+    --bg:#080711; --side:#0b0815; --panel:#0f0c1b; --line:rgba(180,150,255,.17); --nav-active:rgba(167,139,250,.10);
+    --text:#f3edff; --muted:#b0a3cc; --dim:#8a7ba8; --accent:#a78bfa; --ok:#79e6b6;
+    --avatar:#231b36; --button:linear-gradient(92deg,#a78bfa,#f472b6 52%,#60a5fa); --button-text:#120a20;
+    --hero-line:rgba(243,237,255,.26); --hero-shade:linear-gradient(180deg, rgba(8,7,17,.12) 20%, rgba(8,7,17,.9) 100%);
+    --hero-kicker:#c9b8ff; --hero-text:#d8ccef; --hero-radius:7px; --card-radius:7px;
+    --chip-active:rgba(167,139,250,.14); --chip-active-text:#e6dcff; --chip-active-border:rgba(167,139,250,.5);
+    background-image:
+      radial-gradient(700px 430px at 85% -10%, rgba(167,139,250,.15), transparent 65%),
+      radial-gradient(600px 380px at 10% 105%, rgba(96,165,250,.10), transparent 70%),
+      var(--bg);
+  }
+  .dir-b .side { background: rgba(11,8,21,.94); }
+  .dir-b .brand b { letter-spacing: .18em; }
+  .dir-b .nav a { font-size: 12px; }
+  .dir-b .nav a.active { border: 1px solid rgba(167,139,250,.24); }
+  .dir-b .hero { border: 1px solid rgba(167,139,250,.2); }
+  .dir-b .hero .inner { left: 24px; bottom: 20px; }
+  .dir-b .hero .kicker { letter-spacing: .14em; }
+  .dir-b .hero .logo { height: 66px; }
+  .dir-b .btn.primary { box-shadow: 0 10px 30px rgba(167,139,250,.25); }
+  .dir-b .capsule { background: #100c1d; }
+  .dir-b .capsule::before { content:""; position:absolute; left:0; right:0; top:0; height:2px; z-index:3; background: linear-gradient(90deg,#a78bfa,#f472b6,#60a5fa); opacity:.8; }
+  .dir-b .capsule .title { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .01em; }
+  .dir-b .capsule .meta { color:#cbbce9; }
+  .dir-b .collection { border-color: rgba(167,139,250,.2); }
+  .dir-b .collection b { font-family: var(--mono); font-size: 11.5px; font-weight: 500; }
+  .dir-b .section-head h2 { font-size: 16px; }
+  .dir-b .a-page .panel { border-color: rgba(167,139,250,.18); border-radius: 7px; }
+  .dir-b .a-page .tag { border-color: rgba(167,139,250,.24); color: var(--muted); }
+  .dir-b .a-page .stat b { font-family: var(--mono); font-weight: 500; }
+  .dir-b .a-page .session { font-family: var(--mono); font-size: 9.5px; }
+  .dir-b .a-page .hero-page { margin: 0 -26px; }
+  .dir-b .b-split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 14px; }
+  .dir-b .b-split .hero { height: 292px; }
+  .dir-b .b-split .hero .inner { left: 20px; right: 20px; bottom: 18px; }
+  .dir-b .b-split .hero .logo { height: 58px; margin: 6px 0; }
+  .dir-b .b-split .hero p { max-width: 470px; font-size: 11px; }
+  .dir-b .b-split .hero .actions { position: absolute; right: 0; bottom: 0; }
+  .dir-b .collection { height: 96px; }
+  .dir-b .b-side { border: 1px solid rgba(167,139,250,.2); border-radius: 7px; background: rgba(15,12,27,.88); padding: 14px 14px 10px; }
+  .dir-b .b-side-head { display: flex; align-items: center; margin-bottom: 5px; }
+  .dir-b .b-side-head h3 { margin: 0; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .dir-b .b-side-head span { margin-left: auto; color: var(--dim); font: 9px var(--mono); }
+  .dir-b .b-mini { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid rgba(180,150,255,.12); }
+  .dir-b .b-mini:first-of-type { border-top: 0; }
+  .dir-b .b-mini img { width: 66px; height: 38px; border-radius: 4px; object-fit: cover; border: 1px solid rgba(255,255,255,.14); }
+  .dir-b .b-mini .name { min-width: 0; flex: 1; }
+  .dir-b .b-mini b { display: block; overflow: hidden; color: var(--text); font: 500 10.5px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+  .dir-b .b-mini span { display: block; margin-top: 2px; color: var(--dim); font: 8px var(--mono); }
+  .dir-b .b-mini .play { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid rgba(167,139,250,.34); border-radius: 50%; color: var(--accent); }
+  .dir-b .b-all { display: block; margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(180,150,255,.12); color: var(--accent); font: 9px var(--mono); text-decoration: none; }
+  .dir-b .b-posters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .dir-b .b-poster { min-width: 0; }
+  .dir-b .b-poster .art { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid rgba(167,139,250,.2); border-radius: 5px; background: #100c1d; }
+  .dir-b .b-poster .art img { width: 100%; height: 100%; object-fit: cover; }
+  .dir-b .b-poster .badge { position: absolute; left: 5px; top: 5px; padding: 2px 4px; background: rgba(8,7,17,.8); color: #d8ccf4; font: 6.5px var(--mono); }
+  .dir-b .b-poster b { display: block; margin-top: 5px; overflow: hidden; color: var(--text); font: 500 9.5px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+  .dir-b .b-poster span { display: block; margin-top: 1px; color: var(--dim); font: 7.5px var(--mono); }
+
+  /* ---------- C poster wall ---------- */
+  .dir-c {
+    --bg:#111013; --side:#111013; --panel:#18171b; --line:#2c2a30; --nav-active:#201e23;
+    --text:#f1eee9; --muted:#aaa59d; --dim:#7e7a74; --accent:#d8b98b; --ok:#9fd6a8;
+    --avatar:#2a2622; --button:#f1eee9; --button-text:#111013; --hero-line:rgba(255,255,255,.24);
+    --hero-shade:linear-gradient(180deg, rgba(8,7,7,.05), rgba(8,7,7,.82));
+    --hero-kicker:#d8b98b; --hero-text:#ddd6cc; --hero-radius:2px; --card-radius:2px;
+    --chip-active:#f1eee9; --chip-active-text:#111013; --chip-active-border:#f1eee9;
+    display: block; padding: 0 30px;
+  }
+  .dir-c .c-top { height: 70px; display: flex; align-items: center; gap: 28px; border-bottom: 1px solid var(--line); }
+  .dir-c .c-brand { display: flex; align-items: center; gap: 9px; }
+  .dir-c .c-brand img { width: 26px; height: 26px; border-radius: 6px; }
+  .dir-c .c-brand b { font: 600 12px var(--mono); letter-spacing: .16em; }
+  .dir-c .c-nav { display: flex; gap: 4px; margin-left: 18px; }
+  .dir-c .c-nav a { padding: 6px 10px; border-radius: 3px; color: var(--muted); font-size: 12px; text-decoration: none; }
+  .dir-c .c-nav a.active { background: var(--nav-active); color: var(--text); }
+  .dir-c .c-top .search { margin-left: auto; width: 260px; height: 34px; flex: none; border-radius: 4px; background: #17161a; }
+  .dir-c .c-head { display: flex; align-items: end; gap: 22px; padding: 25px 0 15px; }
+  .dir-c .c-head h1 { margin: 0; font: 600 46px/1 var(--display); letter-spacing: -.05em; }
+  .dir-c .c-head .meta { padding-bottom: 4px; color: var(--muted); font: 10px var(--mono); }
+  .dir-c .c-head .filters { margin-left: auto; display: flex; gap: 7px; padding-bottom: 3px; }
+  .dir-c .c-body { display: grid; grid-template-columns: 410px 1fr; gap: 22px; }
+  .dir-c .feature { position: relative; height: 454px; overflow: hidden; border: 1px solid var(--line); background: #17161a; }
+  .dir-c .feature > img { width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+  .dir-c .feature .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, rgba(7,7,9,.94) 100%); }
+  .dir-c .feature .copy { position: absolute; left: 18px; right: 18px; bottom: 16px; }
+  .dir-c .feature .logo { height: 50px; width: auto; margin-bottom: 8px; }
+  .dir-c .feature h2 { margin: 0; font: 600 25px/1.05 var(--display); letter-spacing: -.03em; }
+  .dir-c .feature p { margin: 7px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .dir-c .feature .actions { display: flex; gap: 7px; }
+  .dir-c .feature .btn { height: 34px; font-size: 11px; border-radius: 2px; }
+  .dir-c .grid-head { display: flex; align-items: baseline; margin: 0 0 9px; }
+  .dir-c .grid-head h3 { margin: 0; font: 600 14px var(--display); }
+  .dir-c .grid-head a { margin-left: auto; color: var(--dim); font-size: 9.5px; text-decoration: none; }
+  .dir-c .posters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .dir-c .poster { min-width: 0; }
+  .dir-c .poster .art { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--line); background: #17161a; }
+  .dir-c .poster img { width: 100%; height: 100%; object-fit: cover; }
+  .dir-c .poster .badge { position: absolute; left: 6px; top: 6px; padding: 2px 4px; background: rgba(8,7,7,.78); color: #e4ded5; font: 7px var(--mono); letter-spacing: .04em; }
+  .dir-c .poster b { display: block; margin-top: 5px; overflow: hidden; color: var(--text); font-size: 11px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  .dir-c .poster span { display: block; margin-top: 1px; color: var(--dim); font: 8px var(--mono); }
+  .dir-c .collections { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 17px; }
+  .dir-c .coll { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--line); background: #151418; }
+  .dir-c .coll .stack { display: flex; }
+  .dir-c .coll .stack img { width: 24px; height: 34px; object-fit: cover; border: 1px solid rgba(255,255,255,.16); margin-left: -6px; }
+  .dir-c .coll .stack img:first-child { margin-left: 0; }
+  .dir-c .coll b { display: block; font-size: 11px; font-weight: 500; }
+  .dir-c .coll span { display: block; margin-top: 2px; color: var(--dim); font: 8px var(--mono); }
+  .dir-c .coll .tag { margin-left: auto; padding: 3px 6px; border: 1px solid var(--line); color: var(--accent); font: 8px var(--mono); }
+
+  /* icon sheet */
+  .icon-sheet { width: 1440px; padding: 34px; background: #0c0b10; border: 1px solid #24222b; border-radius: 10px; color: #f2eeff; }
+  .icon-sheet h1 { margin: 0 0 5px; font: 600 28px var(--display); letter-spacing: -.03em; }
+  .icon-sheet > p { margin: 0 0 25px; color: #9f96b3; font-size: 13px; }
+  .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .icon-card { padding: 18px; background: #121016; border: 1px solid #282431; border-radius: 8px; }
+  .icon-card .big { height: 210px; display: grid; place-items: center; background: #16131c; border: 1px solid #2a2632; border-radius: 6px; }
+  .icon-card .big img { width: 168px; height: 168px; }
+  .icon-card h3 { margin: 13px 0 3px; font: 600 14px var(--sans); }
+  .icon-card p { margin: 0; color: #938aa5; font-size: 11px; line-height: 1.5; }
+  .sizes { display: flex; align-items: end; gap: 13px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #282431; }
+  .sizes img { border-radius: 18%; }
+  .sizes .s64 { width: 64px; height: 64px; }
+  .sizes .s32 { width: 32px; height: 32px; }
+  .sizes .s16 { width: 16px; height: 16px; }
+  .sizes label { color: #756c87; font: 8px var(--mono); }
+  .taskbar { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 8px 12px; background: #0a0910; border: 1px solid #24212c; border-radius: 8px; }
+  .taskbar .tb-icon { width: 28px; height: 28px; border-radius: 5px; display: grid; place-items: center; background: #17141d; }
+  .taskbar .tb-icon img { width: 20px; height: 20px; }
+  .taskbar .start { width: 28px; height: 28px; border-radius: 4px; background: #1b1822; }
+  .taskbar .grow { flex: 1; }
+  .taskbar .tray { color: #8d849d; font: 10px var(--mono); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M9 5.5 19 12 9 18.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06A1.7 1.7 0 0 0 15.74 19l-.34.06V21h-3v-1.94L12 19a1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 8.34 15L8 14.66H6v-3h1.94L8 11.3a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.12-2.12.06.06A1.7 1.7 0 0 0 11.74 7.64L12 7.3V5.3h3v2L15 7.64a1.7 1.7 0 0 0 1.88.34l.06-.06 2.12 2.12-.06.06A1.7 1.7 0 0 0 19.34 12l.34.34H21v3h-1.94Z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="m20 13-7 7-9-9V4h7l9 9Z"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+</svg>
+
+<header class="board-head">
+  <h1>Entropy — направления редизайна</h1>
+  <p>Три композиции для Windows-лаунчера. Все используют реальные обложки и добавляют SteamGridDB, коллекции и теги как опции. Ниже — игровые страницы и варианты иконки. Выберите направление, и я соберу его в приложении.</p>
+</header>
+
+<!-- ============ A: HYDRA-LIKE CINEMATIC LIBRARY ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>A · CINEMATIC</b><span>Ближе всего к Hydra: большое кино, боковая панель, горизонтальные карточки</span></div>
+  <div class="frame dir-a" id="frame-a-library">
+    <aside class="side">
+      <div class="brand"><img src="icon-a-pixel.svg" alt=""><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div>
+      <nav class="nav">
+        <a class="active"><svg class="icon"><use href="#i-grid"/></svg>Главная</a>
+        <a><svg class="icon"><use href="#i-layers"/></svg>Библиотека<span class="count">8</span></a>
+        <a><svg class="icon"><use href="#i-tag"/></svg>Коллекции<span class="count">3</span></a>
+        <a><svg class="icon"><use href="#i-stats"/></svg>Статистика</a>
+        <a><svg class="icon"><use href="#i-settings"/></svg>Настройки</a>
+      </nav>
+      <div class="side-filter"><svg class="icon icon-sm"><use href="#i-search"/></svg>Фильтр библиотеки</div>
+      <div class="side-title">Недавние</div>
+      <div class="recent">
+        <a><img src="assets/dragon-age-capsule_616x353.jpg" alt="">Dragon Age: Inquisition</a>
+        <a><img src="assets/cyberpunk-capsule_616x353.jpg" alt="">Cyberpunk 2077</a>
+        <a><img src="assets/elden-ring-capsule_616x353.jpg" alt="">Elden Ring</a>
+        <a><img src="assets/baldurs-gate-capsule_616x353.jpg" alt="">Baldur's Gate 3</a>
+        <a><img src="assets/hades-capsule_616x353.jpg" alt="">Hades</a>
+        <a><img src="assets/hollow-knight-capsule_616x353.jpg" alt="">Hollow Knight</a>
+      </div>
+      <div class="side-foot"><b>SteamGridDB</b><br>обложки · opt-in<br><br><b>8 игр</b> · 3 коллекции</div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>Поиск по библиотеке, коллекциям и тегам</div>
+        <div class="top-actions"><span class="pill"><span class="dot"></span> Локально</span><div class="avatar"></div></div>
+      </div>
+      <div class="content">
+        <section class="hero">
+          <img class="bg" src="assets/dragon-age-library_hero.jpg" alt="">
+          <div class="shade"></div>
+          <div class="inner">
+            <div class="copy">
+              <div class="kicker">Продолжить · 12 часов в игре</div>
+              <img class="logo" src="assets/dragon-age-logo.png" alt="Dragon Age: Inquisition">
+              <p>Открытый мир Тедаса, инквизиция и выбор, который меняет судьбу спутников. 19 сессий, последняя — вчера.</p>
+            </div>
+            <div class="actions"><button class="btn primary"><svg class="icon icon-sm"><use href="#i-play"/></svg>Играть</button><button class="btn ghost">Страница игры</button></div>
+          </div>
+        </section>
+        <div class="quick">
+          <span class="chip active">Недавние</span><span class="chip">Установлены</span><span class="chip">Коллекции</span><span class="chip">Скрытые</span>
+          <span class="grow"></span><span class="sgdb"><svg class="icon icon-sm"><use href="#i-image"/></svg>SteamGridDB · обложки</span>
+        </div>
+        <div class="section-head"><h2>Продолжить</h2><a>Вся библиотека →</a></div>
+        <div class="landscape-row">
+          <article class="capsule"><img src="assets/cyberpunk-capsule_616x353.jpg" alt=""><div class="veil"></div><span class="meta">12 ч</span><div class="title"><img src="assets/cyberpunk-capsule_616x353.jpg" alt="">Cyberpunk 2077</div></article>
+          <article class="capsule"><img src="assets/elden-ring-capsule_616x353.jpg" alt=""><div class="veil"></div><span class="meta">34 ч</span><div class="title"><img src="assets/elden-ring-capsule_616x353.jpg" alt="">Elden Ring</div></article>
+          <article class="capsule"><img src="assets/baldurs-gate-capsule_616x353.jpg" alt=""><div class="veil"></div><span class="meta">8 ч</span><div class="title"><img src="assets/baldurs-gate-capsule_616x353.jpg" alt="">Baldur's Gate 3</div></article>
+          <article class="capsule"><img src="assets/hades-capsule_616x353.jpg" alt=""><div class="veil"></div><span class="meta">21 ч</span><div class="title"><img src="assets/hades-capsule_616x353.jpg" alt="">Hades</div></article>
+        </div>
+        <div class="section-head"><h2>Коллекции</h2><a>Настроить →</a></div>
+        <div class="collection-row">
+          <article class="collection"><img src="assets/red-dead-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>На вечер</b><span>4 игры · короткие сессии</span></div><div class="cover-stack"><img src="assets/hades-library_600x900.jpg" alt=""><img src="assets/hollow-knight-library_600x900.jpg" alt=""><img src="assets/red-dead-library_600x900.jpg" alt=""></div></article>
+          <article class="collection"><img src="assets/baldurs-gate-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>Кооператив</b><span>6 игр · с друзьями</span></div><div class="cover-stack"><img src="assets/baldurs-gate-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/hades-library_600x900.jpg" alt=""></div></article>
+          <article class="collection"><img src="assets/elden-ring-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>Не пройдено</b><span>11 игр · backlog</span></div><div class="cover-stack"><img src="assets/witcher-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/cyberpunk-library_600x900.jpg" alt=""></div></article>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============ A: GAME PAGE ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>A · GAME PAGE</b><span>Страница игры в том же кинематографичном ключе</span></div>
+  <div class="frame dir-a a-page" id="frame-a-game">
+    <aside class="side">
+      <div class="brand"><img src="icon-a-pixel.svg" alt=""><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div>
+      <nav class="nav">
+        <a><svg class="icon"><use href="#i-grid"/></svg>Главная</a>
+        <a class="active"><svg class="icon"><use href="#i-layers"/></svg>Библиотека<span class="count">8</span></a>
+        <a><svg class="icon"><use href="#i-tag"/></svg>Коллекции<span class="count">3</span></a>
+        <a><svg class="icon"><use href="#i-stats"/></svg>Статистика</a>
+        <a><svg class="icon"><use href="#i-settings"/></svg>Настройки</a>
+      </nav>
+      <div class="side-filter"><svg class="icon icon-sm"><use href="#i-search"/></svg>Фильтр библиотеки</div>
+      <div class="side-title">В коллекциях</div>
+      <div class="recent">
+        <a><svg class="icon icon-sm"><use href="#i-tag"/></svg>На вечер</a>
+        <a><svg class="icon icon-sm"><use href="#i-tag"/></svg>Не пройдено</a>
+        <a><svg class="icon icon-sm"><use href="#i-tag"/></svg>Кооператив</a>
+      </div>
+      <div class="side-foot"><b>Обложка</b><br>SteamGridDB · grid<br><br><b>Трекер</b><br>Job Object · активно</div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>Поиск по библиотеке</div>
+        <div class="top-actions"><span class="pill"><span class="dot"></span> Локально</span><div class="avatar"></div></div>
+      </div>
+      <div class="content">
+        <div class="hero-page">
+          <img src="assets/dragon-age-library_hero.jpg" alt="">
+          <div class="shade"></div>
+          <div class="copy">
+            <div>
+              <div class="kicker" style="color:var(--hero-kicker)">BIOWARE · 2014 · RPG</div>
+              <img class="logo" src="assets/dragon-age-logo.png" alt="Dragon Age: Inquisition">
+              <p>12 часов · 19 сессий · последняя вчера</p>
+            </div>
+            <div class="actions"><button class="btn primary"><svg class="icon icon-sm"><use href="#i-play"/></svg>Играть</button><button class="btn ghost">Изменить</button><button class="btn ghost"><svg class="icon icon-sm"><use href="#i-eye"/></svg>Скрыть</button></div>
+          </div>
+        </div>
+        <div class="page-cols">
+          <div>
+            <section class="panel"><h3>Об игре</h3><p class="body">Открытый мир Тедаса, инквизиция и выбор, который меняет судьбу спутников. Здесь будет описание, подтянутое из Steam или добавленное вручную.</p><div class="tagrow"><span class="tag">RPG</span><span class="tag">Открытый мир</span><span class="tag">Сюжет</span><span class="tag">Фэнтези</span></div></section>
+            <section class="panel"><h3>Коллекции и теги</h3><div class="tagrow"><span class="tag">На вечер</span><span class="tag">Не пройдено</span><span class="tag">+ Добавить</span></div></section>
+            <section class="panel"><h3>Последние сессии</h3><div class="session"><span>17 ноября · 2 ч 14 мин</span><span>ЗАВЕРШЕНА</span></div><div class="session"><span>15 ноября · 1 ч 42 мин</span><span>ЗАВЕРШЕНА</span></div><div class="session"><span>12 ноября · 54 мин</span><span>ЗАВЕРШЕНА</span></div></section>
+          </div>
+          <aside>
+            <section class="panel stats" style="padding:0"><div class="stat"><b>12 ч</b><span>ВСЕГО</span></div><div class="stat"><b>19</b><span>СЕССИЙ</span></div><div class="stat"><b>вчера</b><span>ЗАПУСК</span></div></section>
+            <section class="panel"><h3>Установка</h3><div class="tagrow"><span class="tag">DragonAgeInquisition.exe</span><span class="tag">37,3 ГБ</span><span class="tag">на диске</span></div><div class="cover-source"><svg class="icon icon-sm"><use href="#i-image"/></svg>Обложка: SteamGridDB · 3:4</div></section>
+            <section class="panel"><h3>Действия</h3><div class="tagrow"><span class="tag">Изменить обложку</span><span class="tag">Переподключить</span><span class="tag">Удалить</span></div></section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============ B: TERMINAL CINEMA LIBRARY ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>B · TERMINAL CINEMA — рекомендуется</b><span>Композиция Hydra, но с характером Entropy: Iris, моно-подписи, сетка</span></div>
+  <div class="frame dir-b" id="frame-b-library">
+    <aside class="side">
+      <div class="brand"><img src="icon-a-pixel.svg" alt=""><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div>
+      <nav class="nav">
+        <a class="active"><svg class="icon"><use href="#i-grid"/></svg>Главная</a>
+        <a><svg class="icon"><use href="#i-layers"/></svg>Библиотека<span class="count">8</span></a>
+        <a><svg class="icon"><use href="#i-tag"/></svg>Коллекции<span class="count">3</span></a>
+        <a><svg class="icon"><use href="#i-stats"/></svg>Статистика</a>
+        <a><svg class="icon"><use href="#i-settings"/></svg>Настройки</a>
+      </nav>
+      <div class="side-filter"><svg class="icon icon-sm"><use href="#i-search"/></svg>Фильтр библиотеки</div>
+      <div class="side-title">Недавние</div>
+      <div class="recent">
+        <a><img src="assets/dragon-age-capsule_616x353.jpg" alt="">Dragon Age: Inquisition</a>
+        <a><img src="assets/cyberpunk-capsule_616x353.jpg" alt="">Cyberpunk 2077</a>
+        <a><img src="assets/elden-ring-capsule_616x353.jpg" alt="">Elden Ring</a>
+        <a><img src="assets/baldurs-gate-capsule_616x353.jpg" alt="">Baldur's Gate 3</a>
+        <a><img src="assets/hades-capsule_616x353.jpg" alt="">Hades</a>
+        <a><img src="assets/hollow-knight-capsule_616x353.jpg" alt="">Hollow Knight</a>
+      </div>
+      <div class="side-foot"><b>STEAMGRIDDB // OPT-IN</b><br>обложки и heroes<br><br><b>8 ИГР // 3 КОЛЛЕКЦИИ</b></div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>filter --query "коллекция, тег или игра"</div>
+        <div class="top-actions"><span class="pill"><span class="dot" style="background:#79e6b6"></span> OFFLINE-FIRST</span><div class="avatar"></div></div>
+      </div>
+      <div class="content">
+        <div class="b-split">
+          <section class="hero">
+            <img class="bg" src="assets/dragon-age-library_hero.jpg" alt="">
+            <div class="shade"></div>
+            <div class="inner">
+              <div class="copy">
+                <div class="kicker">DRAGON AGE: INQUISITION // 12 Ч // 19 СЕССИЙ</div>
+                <img class="logo" src="assets/dragon-age-logo.png" alt="Dragon Age: Inquisition">
+                <p>Тедас, инквизиция и выбор, который меняет спутников. Продолжить с последней сессии или открыть страницу игры.</p>
+              </div>
+              <div class="actions"><button class="btn primary"><svg class="icon icon-sm"><use href="#i-play"/></svg>Играть</button><button class="btn ghost">Страница</button></div>
+            </div>
+          </section>
+          <aside class="b-side">
+            <div class="b-side-head"><h3>Продолжить</h3><span>04</span></div>
+            <div class="b-mini"><img src="assets/cyberpunk-capsule_616x353.jpg" alt=""><div class="name"><b>Cyberpunk 2077</b><span>12 ч · вчера</span></div><span class="play"><svg class="icon icon-xs"><use href="#i-play"/></svg></span></div>
+            <div class="b-mini"><img src="assets/elden-ring-capsule_616x353.jpg" alt=""><div class="name"><b>Elden Ring</b><span>34 ч · 2 дня</span></div><span class="play"><svg class="icon icon-xs"><use href="#i-play"/></svg></span></div>
+            <div class="b-mini"><img src="assets/hades-capsule_616x353.jpg" alt=""><div class="name"><b>Hades</b><span>21 ч · неделя</span></div><span class="play"><svg class="icon icon-xs"><use href="#i-play"/></svg></span></div>
+            <div class="b-mini"><img src="assets/baldurs-gate-capsule_616x353.jpg" alt=""><div class="name"><b>Baldur's Gate 3</b><span>8 ч · 5 дней</span></div><span class="play"><svg class="icon icon-xs"><use href="#i-play"/></svg></span></div>
+            <a class="b-all">ВСЯ БИБЛИОТЕКА →</a>
+          </aside>
+        </div>
+        <div class="quick">
+          <span class="chip active">Недавние</span><span class="chip">Установлены</span><span class="chip">Коллекции</span><span class="chip">Скрытые</span>
+          <span class="grow"></span><span class="sgdb"><svg class="icon icon-sm"><use href="#i-image"/></svg>SteamGridDB: on</span>
+        </div>
+        <div class="section-head"><h2>Коллекции</h2><a>НАСТРОИТЬ →</a></div>
+        <div class="collection-row">
+          <article class="collection"><img src="assets/red-dead-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>На вечер</b><span>04 игры · короткие сессии</span></div><div class="cover-stack"><img src="assets/hades-library_600x900.jpg" alt=""><img src="assets/hollow-knight-library_600x900.jpg" alt=""><img src="assets/red-dead-library_600x900.jpg" alt=""></div></article>
+          <article class="collection"><img src="assets/baldurs-gate-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>Кооператив</b><span>06 игр · с друзьями</span></div><div class="cover-stack"><img src="assets/baldurs-gate-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/hades-library_600x900.jpg" alt=""></div></article>
+          <article class="collection"><img src="assets/elden-ring-library_hero.jpg" alt=""><div class="veil"></div><div class="copy"><b>Не пройдено</b><span>11 игр · backlog</span></div><div class="cover-stack"><img src="assets/witcher-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/cyberpunk-library_600x900.jpg" alt=""></div></article>
+        </div>
+        <div class="section-head"><h2>Библиотека</h2><a>ВСЕ 8 ИГР →</a></div>
+        <div class="b-posters">
+          <article class="b-poster"><div class="art"><img src="assets/cyberpunk-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Cyberpunk 2077</b><span>12 ч · вчера</span></article>
+          <article class="b-poster"><div class="art"><img src="assets/elden-ring-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Elden Ring</b><span>34 ч · 2 дня</span></article>
+          <article class="b-poster"><div class="art"><img src="assets/baldurs-gate-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Baldur's Gate 3</b><span>8 ч · 5 дней</span></article>
+          <article class="b-poster"><div class="art"><img src="assets/hades-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Hades</b><span>21 ч · неделя</span></article>
+          <article class="b-poster"><div class="art"><img src="assets/hollow-knight-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Hollow Knight</b><span>6 ч · 2 недели</span></article>
+          <article class="b-poster"><div class="art"><img src="assets/witcher-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>The Witcher 3</b><span>61 ч · месяц</span></article>
+        </div>
+      </div>
+      </main>
+  </div>
+</div>
+
+<!-- ============ B: GAME PAGE ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>B · GAME PAGE</b><span>Та же логика: большое кино, коллекции, теги, SteamGridDB</span></div>
+  <div class="frame dir-b a-page" id="frame-b-game">
+    <aside class="side">
+      <div class="brand"><img src="icon-a-pixel.svg" alt=""><div><b>ENTROPY</b><small>LOCAL LIBRARY</small></div></div>
+      <nav class="nav">
+        <a><svg class="icon"><use href="#i-grid"/></svg>Главная</a>
+        <a class="active"><svg class="icon"><use href="#i-layers"/></svg>Библиотека<span class="count">8</span></a>
+        <a><svg class="icon"><use href="#i-tag"/></svg>Коллекции<span class="count">3</span></a>
+        <a><svg class="icon"><use href="#i-stats"/></svg>Статистика</a>
+        <a><svg class="icon"><use href="#i-settings"/></svg>Настройки</a>
+      </nav>
+      <div class="side-filter"><svg class="icon icon-sm"><use href="#i-search"/></svg>Фильтр библиотеки</div>
+      <div class="side-title">В коллекциях</div>
+      <div class="recent"><a><svg class="icon icon-sm"><use href="#i-tag"/></svg>На вечер</a><a><svg class="icon icon-sm"><use href="#i-tag"/></svg>Не пройдено</a><a><svg class="icon icon-sm"><use href="#i-tag"/></svg>Кооператив</a></div>
+      <div class="side-foot"><b>COVER // STEAMGRIDDB</b><br>grid 3:4 · cached<br><br><b>TRACKER // JOB OBJECT</b><br>running</div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div class="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>filter --query "игра"</div><div class="top-actions"><span class="pill"><span class="dot"></span> OFFLINE-FIRST</span><div class="avatar"></div></div></div>
+      <div class="content">
+        <div class="hero-page">
+          <img src="assets/dragon-age-library_hero.jpg" alt="">
+          <div class="shade"></div>
+          <div class="copy">
+            <div><div class="kicker" style="color:var(--hero-kicker)">BIOWARE // 2014 // RPG // 12 Ч</div><img class="logo" src="assets/dragon-age-logo.png" alt="Dragon Age: Inquisition"><p>19 сессий · последняя вчера · 37,3 ГБ на диске</p></div>
+            <div class="actions"><button class="btn primary"><svg class="icon icon-sm"><use href="#i-play"/></svg>Играть</button><button class="btn ghost">Изменить</button><button class="btn ghost"><svg class="icon icon-sm"><use href="#i-eye"/></svg>Скрыть</button></div>
+          </div>
+        </div>
+        <div class="page-cols">
+          <div>
+            <section class="panel"><h3>Об игре</h3><p class="body">Открытый мир Тедаса, инквизиция и выбор, который меняет судьбу спутников. Описание можно подтянуть из Steam или добавить вручную.</p><div class="tagrow"><span class="tag">RPG</span><span class="tag">Открытый мир</span><span class="tag">Сюжет</span><span class="tag">Фэнтези</span></div></section>
+            <section class="panel"><h3>Коллекции и теги</h3><div class="tagrow"><span class="tag">На вечер</span><span class="tag">Не пройдено</span><span class="tag">+ Добавить</span></div></section>
+            <section class="panel"><h3>Последние сессии</h3><div class="session"><span>17 ноября · 2 ч 14 мин</span><span>ЗАВЕРШЕНА</span></div><div class="session"><span>15 ноября · 1 ч 42 мин</span><span>ЗАВЕРШЕНА</span></div><div class="session"><span>12 ноября · 54 мин</span><span>ЗАВЕРШЕНА</span></div></section>
+          </div>
+          <aside>
+            <section class="panel stats" style="padding:0"><div class="stat"><b>12 Ч</b><span>ВСЕГО</span></div><div class="stat"><b>19</b><span>СЕССИЙ</span></div><div class="stat"><b>ВЧЕРА</b><span>ЗАПУСК</span></div></section>
+            <section class="panel"><h3>Установка</h3><div class="tagrow"><span class="tag">DragonAgeInquisition.exe</span><span class="tag">37,3 ГБ</span><span class="tag">НА ДИСКЕ</span></div><div class="cover-source"><svg class="icon icon-sm"><use href="#i-image"/></svg>COVER: STEAMGRIDDB · GRID</div></section>
+            <section class="panel"><h3>Действия</h3><div class="tagrow"><span class="tag">Изменить обложку</span><span class="tag">Переподключить</span><span class="tag">Удалить</span></div></section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============ C: POSTER WALL ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>C · POSTER WALL</b><span>Альтернатива без большого кино: стенд постеров, крупная типографика, коллекции</span></div>
+  <div class="frame dir-c" id="frame-c-library">
+    <header class="c-top">
+      <div class="c-brand"><img src="icon-a-pixel.svg" alt=""><b>ENTROPY</b></div>
+      <nav class="c-nav"><a class="active">Библиотека</a><a>Коллекции</a><a>Статистика</a><a>Настройки</a></nav>
+      <div class="search"><svg class="icon icon-sm"><use href="#i-search"/></svg>Поиск</div>
+      <span class="pill"><span class="dot"></span> Локально</span>
+      <div class="avatar"></div>
+    </header>
+    <div class="c-head">
+      <h1>Библиотека</h1>
+      <div class="meta">8 игр · 3 коллекции · 84 ч в играх</div>
+      <div class="filters"><span class="chip">Все</span><span class="chip active">Установлены</span><span class="chip">Скрытые</span><span class="chip">SteamGridDB</span></div>
+    </div>
+    <div class="c-body">
+      <article class="feature">
+        <img src="assets/dragon-age-library_hero.jpg" alt="">
+        <div class="shade"></div>
+        <div class="copy">
+          <div class="kicker" style="color:var(--hero-kicker)">ПРОДОЛЖИТЬ · 12 Ч</div>
+          <h2>Dragon Age: Inquisition</h2>
+          <p>Тедас, инквизиция и выбор, который меняет судьбу спутников. 19 сессий, последняя — вчера.</p>
+          <div class="actions"><button class="btn primary"><svg class="icon icon-sm"><use href="#i-play"/></svg>Играть</button><button class="btn ghost">Страница</button></div>
+        </div>
+      </article>
+      <div>
+        <div class="grid-head"><h3>Все игры</h3><a>Сортировка: по названию →</a></div>
+        <div class="posters">
+          <article class="poster"><div class="art"><img src="assets/cyberpunk-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Cyberpunk 2077</b><span>12 ч · вчера</span></article>
+          <article class="poster"><div class="art"><img src="assets/elden-ring-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Elden Ring</b><span>34 ч · 2 дня</span></article>
+          <article class="poster"><div class="art"><img src="assets/baldurs-gate-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Baldur's Gate 3</b><span>8 ч · 5 дней</span></article>
+          <article class="poster"><div class="art"><img src="assets/hades-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Hades</b><span>21 ч · неделя</span></article>
+          <article class="poster"><div class="art"><img src="assets/hollow-knight-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Hollow Knight</b><span>6 ч · 2 недели</span></article>
+          <article class="poster"><div class="art"><img src="assets/red-dead-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Red Dead Redemption 2</b><span>52 ч · 3 недели</span></article>
+          <article class="poster"><div class="art"><img src="assets/witcher-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>The Witcher 3</b><span>61 ч · месяц</span></article>
+          <article class="poster"><div class="art"><img src="assets/craft-world-library_600x900.jpg" alt=""><span class="badge">НЕ НАЙДЕНА</span></div><b>Craft The World</b><span>0 сек · никогда</span></article>
+          <article class="poster"><div class="art"><img src="assets/dragon-age-library_600x900.jpg" alt=""><span class="badge">НА ДИСКЕ</span></div><b>Dragon Age: Inquisition</b><span>12 ч · вчера</span></article>
+          <article class="poster"><div class="art"><img src="assets/hades-library_600x900.jpg" alt=""><span class="badge">+</span></div><b>Добавить игру</b><span>любой exe</span></article>
+        </div>
+        <div class="collections">
+          <article class="coll"><div class="stack"><img src="assets/hades-library_600x900.jpg" alt=""><img src="assets/hollow-knight-library_600x900.jpg" alt=""><img src="assets/red-dead-library_600x900.jpg" alt=""></div><div><b>На вечер</b><span>04 игры · короткие сессии</span></div><span class="tag">04</span></article>
+          <article class="coll"><div class="stack"><img src="assets/baldurs-gate-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/hades-library_600x900.jpg" alt=""></div><div><b>Кооператив</b><span>06 игр · с друзьями</span></div><span class="tag">06</span></article>
+          <article class="coll"><div class="stack"><img src="assets/witcher-library_600x900.jpg" alt=""><img src="assets/elden-ring-library_600x900.jpg" alt=""><img src="assets/cyberpunk-library_600x900.jpg" alt=""></div><div><b>Не пройдено</b><span>11 игр · backlog</span></div><span class="tag">11</span></article>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ICONS ============ -->
+<div class="frame-wrap">
+  <div class="frame-label"><b>ICONS</b><span>Четыре варианта иконки: текущая, буква, круглая и абстрактная</span></div>
+  <div class="icon-sheet" id="icon-sheet">
+    <h1>Иконка Entropy</h1>
+    <p>Одна идея на вариант. Проверка на 512, 64, 32 и 16 px; макет панели задач — внизу.</p>
+    <div class="icon-grid">
+      <article class="icon-card"><div class="big"><img src="icon-a-pixel.svg" alt=""></div><h3>A · Pixel E</h3><p>Текущая. Пиксельная E и градиент Iris. Самая узнаваемая, но сложна на 16 px.</p><div class="sizes"><img class="s64" src="icon-a-pixel.svg" alt=""><img class="s32" src="icon-a-pixel.svg" alt=""><img class="s16" src="icon-a-pixel.svg" alt=""><label>64 · 32 · 16</label></div></article>
+      <article class="icon-card"><div class="big"><img src="icon-b-slice.svg" alt=""></div><h3>B · Slice</h3><p>Геометрическая E из трёх лучей; один пиксель сдвинут. Читается лучше всех на малых размерах.</p><div class="sizes"><img class="s64" src="icon-b-slice.svg" alt=""><img class="s32" src="icon-b-slice.svg" alt=""><img class="s16" src="icon-b-slice.svg" alt=""><label>64 · 32 · 16</label></div></article>
+      <article class="icon-card"><div class="big"><img src="icon-c-eclipse.svg" alt=""></div><h3>C · Eclipse</h3><p>Круг с вырезанной E. Другая форма силуэта, хорошо смотрится на тёмной панели задач.</p><div class="sizes"><img class="s64" src="icon-c-eclipse.svg" alt=""><img class="s32" src="icon-c-eclipse.svg" alt=""><img class="s16" src="icon-c-eclipse.svg" alt=""><label>64 · 32 · 16</label></div></article>
+      <article class="icon-card"><div class="big"><img src="icon-d-collapse.svg" alt=""></div><h3>D · Collapse</h3><p>Четыре угла сходятся к пикселю. Абстрактная метка для «энтропии», без буквы.</p><div class="sizes"><img class="s64" src="icon-d-collapse.svg" alt=""><img class="s32" src="icon-d-collapse.svg" alt=""><img class="s16" src="icon-d-collapse.svg" alt=""><label>64 · 32 · 16</label></div></article>
+    </div>
+    <div class="taskbar"><div class="start"></div><div class="tb-icon"><img src="icon-a-pixel.svg" alt=""></div><div class="tb-icon"><img src="icon-b-slice.svg" alt=""></div><div class="tb-icon"><img src="icon-c-eclipse.svg" alt=""></div><div class="tb-icon"><img src="icon-d-collapse.svg" alt=""></div><span class="grow"></span><span class="tray">ENG · 22:14 · 72%</span></div>
+  </div>
+</div>
+
+</body>
+</html>

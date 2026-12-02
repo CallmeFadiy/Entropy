@@ -1,15 +1,21 @@
 # Entropy Android — проверка
 
-Дата: 2026-11-16  
-Ветка: `feat/antropic-launcher`  
+Дата: 2026-11-16
+Ветка: `feat/antropic-launcher`
 Устройство: эмулятор `Medium_Phone_API_37.0`, Android 17 (API 37),
 1080×2400, 420 dpi (x86_64, Google Play).
 
 ## Артефакт
 
-| Файл | Размер | SHA-256 |
-|---|---|---|
-| `android/app/build/outputs/apk/debug/app-debug.apk` | 11 490 272 байта | `CD1B20F7BE32273D79C7A6281217AE0897AEF9C7C85FCF75F81ABEFB466DD696` |
+| Дата | Файл | Размер | SHA-256 |
+|---|---|---|---|
+| 2026-11-16 | `android/app/build/outputs/apk/debug/app-debug.apk` | 11 490 272 байта | `CD1B20F7BE32273D79C7A6281217AE0897AEF9C7C85FCF75F81ABEFB466DD696` |
+| 2026-12-03 | `android/app/build/outputs/apk/debug/app-debug.apk` (иконка D) | 11 490 272 байта | `A1A663E10DEB8B9AAC6226448D7BB44A1B6643BC02F829F2B254ED035E3509E1` |
+
+Сборка 2026-12-03 добавила только launcher-иконку **D · Collapse** в
+`mipmap-mdpi`…`mipmap-xxxhdpi`; функциональный код и 10 unit-тестов не менялись.
+Установка этой сборки на телефон не выполнена: `adb devices` не видел устройство.
+Матрица ниже относится к сборке 2026-11-16.
 
 Сборка: Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.10.01,
 compileSdk 36, minSdk 26, JDK 21 (`C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot`).
