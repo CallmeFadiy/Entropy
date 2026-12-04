@@ -28,13 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -93,20 +98,50 @@ fun coverBrush(packageName: String): Brush {
 @Composable
 fun PixelMark(size: Int = 32) {
     Canvas(modifier = Modifier.size(size.dp)) {
-        val cell = this.size.width / 3f
-        val visible = listOf(0 to 0, 1 to 0, 2 to 0, 0 to 1, 0 to 2, 1 to 2)
+        val stroke = this.size.width * 0.095f
+        val inset = this.size.width * 0.09f
+        val segment = this.size.width * 0.23f
+        val left = inset
+        val top = inset
+        val right = this.size.width - inset
+        val bottom = this.size.height - inset
         val brush = Brush.linearGradient(
             colors = listOf(IrisAccent, IrisPink, IrisBlue),
             start = Offset.Zero,
             end = Offset(this.size.width, this.size.height),
         )
-        for ((x, y) in visible) {
-            drawRect(
+        fun corner(start: Offset, corner: Offset, end: Offset) {
+            val path = Path().apply {
+                moveTo(start.x, start.y)
+                lineTo(corner.x, corner.y)
+                lineTo(end.x, end.y)
+            }
+            drawPath(
+                path = path,
                 brush = brush,
-                topLeft = Offset(x * cell, y * cell),
-                size = Size(cell - 1.dp.toPx(), cell - 1.dp.toPx()),
+                style = Stroke(
+                    width = stroke,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
             )
         }
+        corner(Offset(left, top + segment), Offset(left, top), Offset(left + segment, top))
+        corner(Offset(right - segment, top), Offset(right, top), Offset(right, top + segment))
+        corner(
+            Offset(right, bottom - segment),
+            Offset(right, bottom),
+            Offset(right - segment, bottom),
+        )
+        corner(Offset(left + segment, bottom), Offset(left, bottom), Offset(left, bottom - segment))
+
+        val center = this.size.width * 0.15f
+        drawRoundRect(
+            brush = brush,
+            topLeft = Offset((this.size.width - center) / 2f, (this.size.height - center) / 2f),
+            size = Size(center, center),
+            cornerRadius = CornerRadius(center * 0.2f),
+        )
     }
 }
 
