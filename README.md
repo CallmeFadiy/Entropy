@@ -9,6 +9,17 @@ exe, считает время и сохраняет статистику, да�
 
 ![Страница игры](docs/verification/terminal-cinema-game.png)
 
+## Скачать
+
+Готовые сборки — на странице [Releases](https://github.com/CallmeFadiy/Entropy/releases/latest).
+
+- **Windows 10/11 x64:** [Entropy_0.1.0_x64-setup.exe](https://github.com/CallmeFadiy/Entropy/releases/latest/download/Entropy_0.1.0_x64-setup.exe)
+- **Android 8.0+:** [Entropy_0.1.0_android.apk](https://github.com/CallmeFadiy/Entropy/releases/latest/download/Entropy_0.1.0_android.apk)
+
+Установщик Windows не подписан, поэтому SmartScreen может предупредить:
+«Подробнее» → «Выполнить в любом случае». Android-приложению для подсчёта
+времени нужен доступ **Usage Access**.
+
 ## Возможности
 
 - Автоскан одной корневой папки: прямые подпапки — кандидаты, exe ищется до
