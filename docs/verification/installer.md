@@ -64,6 +64,8 @@ C7B72D628892875DE4D41B54697586B70C1333735723AC63F1FBA5F9EAF1E46A
 - Миграция реальной БД v2→v3: на копии `user_version` стал 3, 4 игры сохранены,
   таблицы `collections`/`collection_games` созданы; затем миграция прошла на
   рабочей БД при запуске.
+- Android APK с иконкой D установлен через `adb install -r` на Xiaomi 21121210G;
+  сохранены 25 игр и 1373 сессии, иконка D видна в системной карточке и шапке.
 - Автоматические проверки: `scripts/verify.ps1` — All verification steps passed;
   `cargo test --workspace` — 145 passed, 2 ignored; `npm test` — 48 passed;
   `npm run typecheck`, `npm run build`, `cargo fmt --check`, clippy — pass.
@@ -76,9 +78,6 @@ C7B72D628892875DE4D41B54697586B70C1333735723AC63F1FBA5F9EAF1E46A
 
 - Живой SteamGridDB без API-ключа; ключ пользователя не запрашивался и в
   настройки проверки не записывался.
-- Установка нового Android APK на телефон: устройство не было подключено
-  (`adb devices` пуст). APK собран и содержит иконку D; предыдущая функциональная
-  матрица Android относится к прошлой сборке.
 - SmartScreen/подпись: установщик не подписан.
 - Windows 10: целевая машина — Windows 11.
 - UI-память после редизайна; ранее дерево WebView2 занимало 219.2 МБ private.

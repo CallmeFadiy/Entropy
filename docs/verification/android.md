@@ -1,21 +1,23 @@
 # Entropy Android — проверка
 
-Дата: 2026-11-16
+Дата: 2026-12-04
 Ветка: `feat/antropic-launcher`
 Устройство: эмулятор `Medium_Phone_API_37.0`, Android 17 (API 37),
-1080×2400, 420 dpi (x86_64, Google Play).
+1080×2400, 420 dpi (x86_64, Google Play); физическое — Xiaomi 21121210G.
 
 ## Артефакт
 
 | Дата | Файл | Размер | SHA-256 |
 |---|---|---|---|
 | 2026-11-16 | `android/app/build/outputs/apk/debug/app-debug.apk` | 11 490 272 байта | `CD1B20F7BE32273D79C7A6281217AE0897AEF9C7C85FCF75F81ABEFB466DD696` |
-| 2026-12-03 | `android/app/build/outputs/apk/debug/app-debug.apk` (иконка D) | 11 490 272 байта | `A1A663E10DEB8B9AAC6226448D7BB44A1B6643BC02F829F2B254ED035E3509E1` |
+| 2026-12-03 | `android/app/build/outputs/apk/debug/app-debug.apk` (launcher D) | 11 490 272 байта | `A1A663E10DEB8B9AAC6226448D7BB44A1B6643BC02F829F2B254ED035E3509E1` |
+| 2026-12-04 | `android/app/build/outputs/apk/debug/app-debug.apk` (launcher + `PixelMark` D) | 11 646 003 байта | `0F9C9C18D5EFE694E24C1B862FCC515B17DE754D4194F980142F8E99743A8D26` |
 
-Сборка 2026-12-03 добавила только launcher-иконку **D · Collapse** в
-`mipmap-mdpi`…`mipmap-xxxhdpi`; функциональный код и 10 unit-тестов не менялись.
-Установка этой сборки на телефон не выполнена: `adb devices` не видел устройство.
-Матрица ниже относится к сборке 2026-11-16.
+Сборка 2026-12-04 заменила launcher-иконку и `PixelMark` в шапке на **D ·
+Collapse**. APK установлен через `adb install -r` на Xiaomi 21121210G (Android
+13): сохранены 25 игр (15 установлено, 5 не найдено, 5 скрыто) и 1373 сессии,
+БД осталась `user_version=2`. Иконка D видна в системной карточке приложения и в
+шапке библиотеки. Функциональная матрица ниже относится к предыдущим сборкам.
 
 Сборка: Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.10.01,
 compileSdk 36, minSdk 26, JDK 21 (`C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot`).
@@ -75,6 +77,8 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot'
 | `docs/verification/android-phone-hidden-setting.png` | Настройки: «Показать скрытые игры» включено |
 | `docs/verification/android-phone-hidden-group.png` | Группа «Скрытые» с бейджем «СКРЫТА» |
 | `docs/verification/android-phone-hidden-game.png` | Страница скрытой игры и кнопка возврата |
+| `docs/verification/android-phone-library-d.png` | Xiaomi 21121210G после обновления: 25 игр, иконка D в шапке |
+| `docs/verification/android-phone-icon-d.png` | Системная карточка Entropy: launcher-иконка D, версия 0.1.0 |
 
 Скриншоты библиотеки и игры на эмуляторе (`android-library.png`,
 `android-game.png`, `android-missing.png`) сделаны до перехода на обложки во всю
